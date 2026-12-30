@@ -50,15 +50,10 @@
     import { initializeApp } from "https://gstatic.com";
     import { getDatabase, ref, set, update, get, onValue } from "https://gstatic.com";
 
-    // THAY ĐƯỜNG LINK FIREBASE CỦA BẠN VÀO DÒNG DƯỚI ĐÂY:
-    const firebaseConfig = { databaseURL: "
-https://tham-than-don-vi-54a52-default-rtdb.asia-southeast1.firebasedatabase.app/
-:
-null" };
+    const firebaseConfig = { databaseURL: "https://tham-than-don-vi-54a52-default-rtdb.asia-southeast1.firebasedatabase.app/" };
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
-    // Tự động tải quy định mới nhất từ Chỉ huy (nếu có sửa trên App)
     onValue(ref(db, 'settings/rules'), (snap) => {
       if (snap.exists()) document.getElementById('rulesBox').innerHTML = snap.val();
     });
@@ -80,7 +75,7 @@ null" };
         items: document.getElementById('items').value.trim(),
         timeIn: new Date().toLocaleString('vi-VN'),
         timeOut: '',
-        status: 'cho_den' // Đẩy về mục Chờ đến trên App của Trực ban
+        status: 'cho_den'
       });
       alert("Đăng ký thành công! Mời bạn xuất trình CCCD tại bàn Trực ban cổng.");
     };
