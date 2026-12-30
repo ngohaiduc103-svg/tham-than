@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng Ký Thăm Quân Nhân</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #e8ede6; margin: 0; padding: 15px; }
+    .card { background: #fff; border-radius: 10px; padding: 18px; box-shadow: 0 3px 10px rgba(0,0,0,0.12); max-width: 480px; margin: auto; border-top: 5px solid #1b4d1e; }
+    h2 { color: #1b4d1e; text-align: center; margin: 0 0 15px 0; font-size: 20px; }
+    .rules { background: #fff8e1; border-left: 4px solid #ffb300; padding: 10px; font-size: 13px; margin-bottom: 15px; line-height: 1.5; }
+    label { font-weight: bold; font-size: 14px; color: #333; display: block; margin-top: 10px; }
+    input, textarea, button { width: 100%; padding: 12px; margin-top: 5px; border-radius: 6px; border: 1px solid #bbb; box-sizing: border-box; font-size: 15px; }
+    button { background: #1b4d1e; color: white; font-weight: bold; border: none; margin-top: 15px; cursor: pointer; }
+    .btn-out { background: #c62828; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>PHIẾU ĐĂNG KÝ THĂM THÂN</h2>
+    <div class="rules" id="rulesBox">
+      <b>QUY ĐỊNH CƠ BẢN:</b><br>
+      - Xuất trình CCCD tại cổng gác.<br>
+      - Không mang chất cháy nổ, rượu bia, thiết bị ghi âm/ghi hình trái phép vào doanh trại.
+    </div>
+
+    <label>1. Họ và tên người thăm *</label>
+    <input id="visitorName" placeholder="Ví dụ: Nguyễn Thị Mai">
+
+    <label>2. Số điện thoại *</label>
+    <input id="phone" type="tel" placeholder="Nhập SĐT để đối chiếu khi ra về">
+
+    <label>3. Số CCCD *</label>
+    <input id="cccd" placeholder="Nhập 12 số CCCD">
+
+    <label>4. Họ tên quân nhân cần thăm *</label>
+    <input id="soldierName" placeholder="Ví dụ: Nguyễn Văn An">
+
+    <label>5. Đơn vị (Đại đội / Tiểu đoàn) *</label>
+    <input id="unit" placeholder="Ví dụ: Đại đội 1 - Tiểu đoàn 1">
+
+    <label>6. Đồ dùng mang vào (nếu có)</label>
+    <textarea id="items" rows="2" placeholder="Ví dụ: Trái cây, bánh kẹo..."></textarea>
+
+    <button onclick="checkIn()">XÁC NHẬN ĐĂNG KÝ VÀO THĂM</button>
+    <button class="btn-out" onclick="checkOut()">XÁC NHẬN RA VỀ (CHỐT GIỜ RA)</button>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import { getDatabase, ref, set, update, get, onValue } from "https://gstatic.com";
+
+    // THAY ĐƯỜNG LINK FIREBASE CỦA BẠN VÀO DÒNG DƯỚI ĐÂY:
+    const firebaseConfig = { databaseURL: "
+https://tham-than-don-vi-54a52-default-rtdb.asia-southeast1.firebasedatabase.app/
+:
+null" };
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // Tự động tải quy định mới nhất từ Chỉ huy (nếu có sửa trên App)
+    onValue(ref(db, 'settings/rules'), (snap) => {
+      if (snap.exists()) document.getElementById('rulesBox').innerHTML = snap.val();
+    });
+
+    window.checkIn = async () => {
+      const visitorName = document.getElementById('visitorName').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      const cccd = document.getElementById('cccd').value.trim();
+      const soldierName = document.getElementById('soldierName').value.trim();
+      const unit = document.getElementById('unit').value.trim();
+
+      if (!visitorName || !phone || !cccd || !soldierName) {
+        return alert("Vui lòng điền đầy đủ các mục có dấu (*)");
+      }
+
+      const id = phone + "_" + Date.now();
+      await set(ref(db, 'visits/' + phone), {
+        id, visitorName, phone, cccd, soldierName, unit,
+        items: document.getElementById('items').value.trim(),
+        timeIn: new Date().toLocaleString('vi-VN'),
+        timeOut: '',
+        status: 'cho_den' // Đẩy về mục Chờ đến trên App của Trực ban
+      });
+      alert("Đăng ký thành công! Mời bạn xuất trình CCCD tại bàn Trực ban cổng.");
+    };
+
+    window.checkOut = async () => {
+      const phone = document.getElementById('phone').value.trim();
+      if (!phone) return alert("Vui lòng nhập Số điện thoại đã đăng ký lúc vào!");
+
+      const snap = await get(ref(db, 'visits/' + phone));
+      if (!snap.exists()) return alert("Không tìm thấy thông tin đăng ký của SĐT này!");
+
+      await update(ref(db, 'visits/' + phone), {
+        timeOut: new Date().toLocaleString('vi-VN'),
+        status: 'da_ve'
+      });
+      alert("Đã chốt giờ ra về thành công! Cảm ơn gia đình.");
+    };
+  </script>
+</body>
+</html>
