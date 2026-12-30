@@ -18,7 +18,7 @@
 <body>
   <div class="card">
     <h2>PHIẾU ĐĂNG KÝ THĂM THÂN</h2>
-    <div class="rules" id="rulesBox">
+    <div class="rules">
       <b>QUY ĐỊNH CƠ BẢN:</b><br>
       - Xuất trình CCCD tại cổng gác.<br>
       - Không mang chất cháy nổ, rượu bia, thiết bị ghi âm/ghi hình trái phép vào doanh trại.
@@ -46,19 +46,10 @@
     <button class="btn-out" onclick="checkOut()">XÁC NHẬN RA VỀ (CHỐT GIỜ RA)</button>
   </div>
 
-  <script type="module">
-    import { initializeApp } from "https://gstatic.com";
-    import { getDatabase, ref, set, update, get, onValue } from "https://gstatic.com";
+  <script>
+    const FIREBASE_BASE = "https://firebasedatabase.app";
 
-    const firebaseConfig = { databaseURL: "https://tham-than-don-vi-54a52-default-rtdb.asia-southeast1.firebasedatabase.app/" };
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-
-    onValue(ref(db, 'settings/rules'), (snap) => {
-      if (snap.exists()) document.getElementById('rulesBox').innerHTML = snap.val();
-    });
-
-    window.checkIn = async () => {
+    async function checkIn() {
       const visitorName = document.getElementById('visitorName').value.trim();
       const phone = document.getElementById('phone').value.trim();
       const cccd = document.getElementById('cccd').value.trim();
@@ -69,30 +60,45 @@
         return alert("Vui lòng điền đầy đủ các mục có dấu (*)");
       }
 
-      const id = phone + "_" + Date.now();
-      await set(ref(db, 'visits/' + phone), {
-        id, visitorName, phone, cccd, soldierName, unit,
+      const payload = {
+        id: phone + "_" + Date.now(),
+        visitorName, phone, cccd, soldierName, unit,
         items: document.getElementById('items').value.trim(),
         timeIn: new Date().toLocaleString('vi-VN'),
         timeOut: '',
         status: 'cho_den'
-      });
-      alert("Đăng ký thành công! Mời bạn xuất trình CCCD tại bàn Trực ban cổng.");
-    };
+      };
 
-    window.checkOut = async () => {
+      const res = await fetch(`${FIREBASE_BASE}/visits/${phone}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) alert("Đăng ký thành công! Mời bạn xuất trình CCCD tại bàn Trực ban cổng.");
+      else alert("Lỗi kết nối mạng, vui lòng thử lại!");
+    }
+
+    async function checkOut() {
       const phone = document.getElementById('phone').value.trim();
       if (!phone) return alert("Vui lòng nhập Số điện thoại đã đăng ký lúc vào!");
 
-      const snap = await get(ref(db, 'visits/' + phone));
-      if (!snap.exists()) return alert("Không tìm thấy thông tin đăng ký của SĐT này!");
+      const checkRes = await fetch(`${FIREBASE_BASE}/visits/${phone}.json`);
+      const existing = await checkRes.json();
+      if (!existing) return alert("Không tìm thấy thông tin đăng ký của SĐT này!");
 
-      await update(ref(db, 'visits/' + phone), {
-        timeOut: new Date().toLocaleString('vi-VN'),
-        status: 'da_ve'
+      const res = await fetch(`${FIREBASE_BASE}/visits/${phone}.json`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          timeOut: new Date().toLocaleString('vi-VN'),
+          status: 'da_ve'
+        })
       });
-      alert("Đã chốt giờ ra về thành công! Cảm ơn gia đình.");
-    };
+
+      if (res.ok) alert("Đã chốt giờ ra về thành công! Cảm ơn gia đình.");
+      else alert("Lỗi kết nối, vui lòng thử lại!");
+    }
   </script>
 </body>
 </html>
