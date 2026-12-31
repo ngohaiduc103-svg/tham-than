@@ -1,112 +1,126 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Đăng Ký Thăm Quân Nhân</title>
-  <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-    body { background: #141c13; color: #eef2ec; margin: 0; padding: 14px; }
-    .container { max-width: 480px; margin: 0 auto; background: #1e291d; padding: 20px; border-radius: 12px; border: 1px solid #3b4d37; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
-    h2 { text-align: center; color: #d4af37; margin: 0 0 14px; font-size: 20px; text-transform: uppercase; }
-    .rules { background: #273626; padding: 12px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; border-left: 4px solid #d4af37; line-height: 1.5; }
-    .rules ul { margin: 6px 0 0 18px; padding: 0; }
-    label { display: block; margin: 12px 0 5px; font-weight: 600; font-size: 14px; color: #d4af37; }
-    input, textarea { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #485e43; background: #121811; color: #fff; font-size: 16px; }
-    input:focus, textarea:focus { outline: none; border-color: #d4af37; }
-    .btn { width: 100%; padding: 14px; margin-top: 18px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; text-transform: uppercase; transition: 0.2s; }
-    .btn-submit { background: #38a169; color: white; }
-    .btn-submit:active { background: #2f855a; }
-    .btn-reset { background: #4a5568; color: white; margin-top: 12px; }
-    #qr-result { display: none; text-align: center; margin-top: 10px; padding: 18px; background: #ffffff; color: #111; border-radius: 10px; }
-    #qr-img { width: 240px; height: 240px; margin: 12px auto; display: block; border: 4px solid #f0f0f0; border-radius: 6px; }
-    .info-summary { text-align: left; background: #f4f6f4; padding: 10px; border-radius: 6px; font-size: 13px; margin-top: 10px; line-height: 1.5; color: #222; }
-    .note-qr { font-size: 14px; color: #d94343; font-weight: bold; margin-top: 10px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PHIẾU ĐĂNG KÝ THĂM THÂN</title>
+<script src="https://cloudflare.com"></script>
+<style>
+  body { font-family: Arial, sans-serif; background: #162014; color: #f4f7f2; margin: 0; padding: 14px; }
+  .card { max-width: 480px; margin: auto; background: #22301f; padding: 20px; border-radius: 12px; border: 1px solid #486342; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+  h2 { text-align: center; color: #ffd54f; margin: 0 0 6px 0; font-size: 19px; text-transform: uppercase; }
+  .sub { text-align: center; font-size: 13px; color: #b8c9b4; margin-bottom: 16px; }
+  label { display: block; margin-top: 12px; font-weight: bold; font-size: 14px; color: #e2ede0; }
+  input, select { width: 100%; padding: 11px; margin-top: 5px; border-radius: 6px; border: 1px solid #587851; background: #121a11; color: #fff; box-sizing: border-box; font-size: 15px; }
+  input:focus, select:focus { outline: none; border-color: #ffd54f; }
+  button { width: 100%; padding: 14px; margin-top: 20px; background: #2e7d32; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; }
+  button:active { background: #1b5e20; }
+  #result { display: none; text-align: center; margin-top: 22px; background: #ffffff; color: #111; padding: 18px; border-radius: 10px; }
+  #qrcode { display: flex; justify-content: center; margin: 14px auto; }
+  #qrcode img, #qrcode canvas { border: 6px solid #fff; box-shadow: 0 0 6px rgba(0,0,0,0.2); }
+  .summary { font-size: 13px; text-align: left; background: #f1f5f0; padding: 10px; border-radius: 6px; line-height: 1.5; margin-top: 10px; }
+  .warn { font-size: 13px; color: #c62828; font-weight: bold; margin-top: 10px; }
+</style>
 </head>
 <body>
-  <div class="container">
-    <h2>PHIẾU ĐĂNG KÝ THĂM THÂN</h2>
-    <div class="rules">
-      <strong>QUY ĐỊNH CƠ BẢN:</strong>
-      <ul>
-        <li>Xuất trình CCCD tại cổng gác.</li>
-        <li>Không mang chất cháy nổ, rượu bia, thiết bị ghi âm/ghi hình trái phép vào doanh trại.</li>
-      </ul>
-    </div>
+<div class="card">
+  <h2>Phiếu Đăng Ký Thăm Quân Nhân</h2>
+  <div class="sub">Điền thông tin để lấy mã QR trình Vệ binh cổng gác</div>
 
-    <form id="visitForm">
-      <label>1. Họ và tên người thăm *</label>
-      <input type="text" id="visitorName" required placeholder="VD: Nguyễn Văn A">
+  <form id="regForm">
+    <label>1. Họ và tên thân nhân (*)</label>
+    <input type="text" id="visitorName" required placeholder="VD: Nguyễn Văn A">
 
-      <label>2. Số điện thoại *</label>
-      <input type="tel" id="phone" required placeholder="VD: 0912345678">
+    <label>2. Số CCCD / CMND (*)</label>
+    <input type="text" id="cccd" required placeholder="Nhập đủ 12 số CCCD">
 
-      <label>3. Số CCCD *</label>
-      <input type="text" id="cccd" required placeholder="Nhập 12 số CCCD">
+    <label>3. Số điện thoại liên hệ (*)</label>
+    <input type="tel" id="phone" required placeholder="VD: 0912345678">
 
-      <label>4. Họ tên quân nhân cần thăm *</label>
-      <input type="text" id="soldierName" required placeholder="VD: Nguyễn Văn B">
+    <label>4. Quan hệ với quân nhân</label>
+    <select id="relation">
+      <option value="Bố/Mẹ">Bố / Mẹ</option>
+      <option value="Vợ/Chồng">Vợ / Chồng</option>
+      <option value="Anh/Chị/Em">Anh / Chị / Em</option>
+      <option value="Người yêu/Bạn">Người yêu / Bạn bè</option>
+      <option value="Họ hàng/Khác">Họ hàng / Khác</option>
+    </select>
 
-      <label>5. Đơn vị (Đại đội / Tiểu đoàn) *</label>
-      <input type="text" id="unit" required placeholder="VD: Đại đội 1, Tiểu đoàn 4">
+    <label>5. Họ tên quân nhân được thăm (*)</label>
+    <input type="text" id="soldierName" required placeholder="VD: Trần Văn B">
 
-      <label>6. Đồ dùng / Phương tiện mang vào (nếu có)</label>
-      <textarea id="items" rows="2" placeholder="VD: Xe máy 38B1-12345, túi hoa quả..."></textarea>
+    <label>6. Đơn vị (Đại đội / Tiểu đoàn) (*)</label>
+    <input type="text" id="unit" required placeholder="VD: Đại đội 1 - Tiểu đoàn 1">
 
-      <button type="submit" class="btn btn-submit">XÁC NHẬN ĐĂNG KÝ VÀO THĂM</button>
-    </form>
+    <label>7. Phương tiện & Đồ mang theo</label>
+    <input type="text" id="items" placeholder="VD: Xe máy 38B1-12345, túi quà (bỏ trống nếu không)">
 
-    <div id="qr-result">
-      <h3 style="margin:0; color:#1e291d; font-size:18px;">MÃ QR ĐĂNG KÝ VÀO THĂM</h3>
-      <img id="qr-img" alt="Đang tạo mã QR..." />
-      <div class="note-qr">Vui lòng chụp ảnh màn hình này hoặc giữ nguyên để đưa Trực ban cổng gác quét!</div>
-      <div class="info-summary" id="summaryText"></div>
-      <button type="button" class="btn btn-reset" onclick="resetForm()">ĐĂNG KÝ NGƯỜI KHÁC</button>
-    </div>
+    <button type="submit">XÁC NHẬN & TẠO MÃ QR</button>
+  </form>
+
+  <div id="result">
+    <h3 style="margin:0; color:#1b5e20;">ĐÃ TẠO MÃ QR THÀNH CÔNG</h3>
+    <p style="font-size:13px; margin:6px 0 0 0;">Chụp màn hình hoặc đưa trực tiếp mã này cho Vệ binh quét:</p>
+    <div id="qrcode"></div>
+    <div id="fallbackImg"></div>
+    <div class="summary" id="summaryText"></div>
+    <p class="warn">Lưu ý: Xuất trình kèm CCCD bản chính khi làm thủ tục vào cổng.</p>
   </div>
+</div>
 
-  <script>
-    document.getElementById('visitForm').addEventListener('submit', function(e) {
-      e.preventDefault();
-      
-      var vName = document.getElementById('visitorName').value.trim();
-      var phone = document.getElementById('phone').value.trim();
-      var cccd = document.getElementById('cccd').value.trim();
-      var sName = document.getElementById('soldierName').value.trim();
-      var unit = document.getElementById('unit').value.trim();
-      var items = document.getElementById('items').value.trim() || "Không có";
-      var timeStr = new Date().toLocaleString('vi-VN');
+<script>
+function toUtf8Bytes(str) {
+  return unescape(encodeURIComponent(str));
+}
 
-      var payload = JSON.stringify({
-        hoTenNguoiTham: vName,
-        sdt: phone,
-        cccd: cccd,
-        quanNhan: sName,
-        donVi: unit,
-        doMangVao: items,
-        thoiGianDangKy: timeStr
+document.getElementById('regForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+
+  const payload = {
+    t: 'THAMTHAN',
+    n: document.getElementById('visitorName').value.trim(),
+    c: document.getElementById('cccd').value.trim(),
+    p: document.getElementById('phone').value.trim(),
+    r: document.getElementById('relation').value,
+    s: document.getElementById('soldierName').value.trim(),
+    u: document.getElementById('unit').value.trim(),
+    i: document.getElementById('items').value.trim() || 'Không',
+    ts: new Date().toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'})
+  };
+
+  const jsonStr = JSON.stringify(payload);
+  const qrBox = document.getElementById('qrcode');
+  const fallbackBox = document.getElementById('fallbackImg');
+  qrBox.innerHTML = '';
+  fallbackBox.innerHTML = '';
+
+  try {
+    if (typeof QRCode !== 'undefined') {
+      new QRCode(qrBox, {
+        text: toUtf8Bytes(jsonStr),
+        width: 240,
+        height: 240,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
       });
-
-      var qrUrl = "https://qrserver.com" + encodeURIComponent(payload);
-      document.getElementById('qr-img').src = qrUrl;
-
-      document.getElementById('summaryText').innerHTML = 
-        "<b>Người thăm:</b> " + vName + "<br>" +
-        "<b>SĐT / CCCD:</b> " + phone + " - " + cccd + "<br>" +
-        "<b>Quân nhân:</b> " + sName + " (" + unit + ")<br>" +
-        "<b>Mang vào:</b> " + items;
-
-      document.getElementById('visitForm').style.display = 'none';
-      document.getElementById('qr-result').style.display = 'block';
-      window.scrollTo(0, 0);
-    });
-
-    function resetForm() {
-      document.getElementById('visitForm').reset();
-      document.getElementById('visitForm').style.display = 'block';
-      document.getElementById('qr-result').style.display = 'none';
+    } else {
+      throw new Error('CDN fallback');
     }
-  </script>
+  } catch (err) {
+    const api = 'https://qrserver.com' + encodeURIComponent(jsonStr);
+    fallbackBox.innerHTML = '<img src="' + api + '" width="240" height="240" alt="Mã QR">';
+  }
+
+  document.getElementById('summaryText').innerHTML =
+    '<b>Thân nhân:</b> ' + payload.n + ' (CCCD: ' + payload.c + ')<br>' +
+    '<b>SĐT:</b> ' + payload.p + ' (' + payload.r + ')<br>' +
+    '<b>Thăm quân nhân:</b> ' + payload.s + ' - ' + payload.u + '<br>' +
+    '<b>Mang theo:</b> ' + payload.i;
+
+  document.getElementById('result').style.display = 'block';
+  document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
+});
+</script>
 </body>
 </html>
