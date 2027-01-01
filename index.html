@@ -72,8 +72,15 @@
 </style>
 <style id="remove-trial-override">
 </style>
-<style id="hide-trial-bar">
-  #trial-bar, #license-bar, .trial-banner, [id*="trial-bar"], [id*="license-bar"] { display:none !important; }
+</style>
+<style id="no-trial-banner">
+  #trial-bar, #trial-lock, #license-bar, #license-lock, .trial-banner, .trial-card, [id*="trial-bar"], [id*="license-bar"] {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
 </style>
 </head>
 <body>
@@ -507,6 +514,14 @@ async function loginCommander() {
     };
   }
 })();
+</script>
+<script id="no-trial-guard">
+  document.addEventListener('DOMContentLoaded', function () {
+    ['trial-bar', 'trial-lock', 'license-bar', 'license-lock'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.remove();
+    });
+  });
 </script>
 </body>
 </html>
