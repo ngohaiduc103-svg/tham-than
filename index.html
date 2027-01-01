@@ -66,6 +66,17 @@
   <meta name="theme-color" content="#1b5e20" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
+<style id="stats-addon-css">
+  .stats-addon{margin:12px 0;padding:12px;border:1px solid #d0d7de;border-radius:10px;background:#f8faf8}
+  .stats-addon-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px}
+  .stats-addon-card{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px}
+  .stats-addon-label{font-size:12px;color:#475569}
+  .stats-addon-val{font-size:20px;font-weight:700;color:#1b5e20;margin-top:2px}
+  .stats-addon-bars{display:grid;gap:8px;font-size:13px}
+  .stats-bar-row{display:grid;grid-template-columns:140px 1fr 70px;gap:8px;align-items:center}
+  .stats-bar-track{height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden}
+  .stats-bar-fill{height:100%;background:#2e7d32;border-radius:999px}
+</style>
 </head>
 <body>
 <div class="container">
@@ -221,7 +232,15 @@
             <option value="Đã hủy">Đã hủy</option>
           </select>
         </div>
-        <div class="table-wrap">
+        <div id="stats-addon-box" class="stats-addon">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+    <strong style="color:#1b5e20;">Thống kê số liệu (theo bộ lọc hiện tại)</strong>
+    <button type="button" class="btn-outline" onclick="window.statsAddonRefresh && window.statsAddonRefresh()">Cập nhật thống kê</button>
+  </div>
+  <div id="stats-addon-kpi" class="stats-addon-grid"></div>
+  <div id="stats-addon-bars" class="stats-addon-bars"></div>
+</div>
+<div class="table-wrap">
           <table><thead><tr><th>Mã</th><th>Quân nhân</th><th>Đơn vị</th><th>Người thăm</th><th>SL</th><th>Thời gian</th><th>Trạng thái</th></tr></thead><tbody id="cmd-table-body"></tbody></table>
         </div>
       </div>
@@ -421,6 +440,97 @@ async function loginCommander() {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     });
   }
+</script>
+<script id="stats-addon-js">
+(function(){
+  function computeStats(){
+    const list = Array.isArray(window.allVisitsCache) ? window.allVisitsCache : [];
+    const kw = ((document.getElementById('cmdFilterText') && document.getElementById('cmdFilterText').value) || '').trim().toLowerCase();
+    const st = (document.getElementById('cmdFilterStatus') && document.getElementById('cmdFilterStatus').value) || '';
+    const co = (document.getElementById('cmdFilterCompany') && document.getElementById('cmdFilterCompany').value) || '';
+    const dy = (document.getElementById('cmdFilterDay') && document.getElementById('cmdFilterDay').value) || '';
+    const se = (document.getElementById('cmdFilterSession') && document.getElementById('cmdFilterSession').value) || '';
+
+    const rows = list.filter(r => {
+      if(st && r.status !== st) return false;
+      if(co && r.company !== co) return false;
+      if(dy && r.visitDay !== dy) return false;
+      if(se && r.visitSession !== se) return false;
+      if(kw){
+        const hay = (r.code + ' ' + r.soldierName + ' ' + r.visitorName + ' ' + r.phone).toLowerCase();
+        if(!hay.includes(kw)) return false;
+      }
+      return true;
+    });
+
+    const active = rows.filter(r => r.status !== 'Đã hủy');
+    const guests = active.reduce((sum, r) => sum + Number(r.guestCount || 0), 0);
+    const arrived = rows.filter(r => r.status === 'Đã tới nơi').length;
+    const notified = rows.filter(r => r.status === 'Đã bảo quân nhân').length;
+    const canceled = rows.filter(r => r.status === 'Đã hủy').length;
+
+    const kpiEl = document.getElementById('stats-addon-kpi');
+    if(kpiEl){
+      kpiEl.innerHTML = [
+        ['Tổng phiếu', rows.length],
+        ['Tổng lượt khách', guests],
+        ['Đang chờ đón', arrived],
+        ['Đã gọi quân nhân', notified],
+        ['Đã hủy', canceled]
+      ].map(([label, val]) =>
+        '<div class="stats-addon-card"><div class="stats-addon-label">' + label + '</div><div class="stats-addon-val">' + val + '</div></div>'
+      ).join('');
+    }
+
+    const groups = {};
+    active.forEach(r => {
+      const key = (r.company || 'Khác').toUpperCase() + ' · ' + (r.visitDay || 'N/A');
+      groups[key] = (groups[key] || 0) + Number(r.guestCount || 0);
+    });
+    const entries = Object.entries(groups).sort((a,b) => b[1] - a[1]);
+    const maxVal = Math.max(1, ...entries.map(e => e[1]));
+
+    const barsEl = document.getElementById('stats-addon-bars');
+    if(barsEl){
+      barsEl.innerHTML = entries.length === 0
+        ? '<div style="color:#64748b;">Chưa có dữ liệu khách để vẽ biểu đồ.</div>'
+        : entries.map(([label, val]) => {
+            const pct = Math.round((val / maxVal) * 100);
+            return '<div class="stats-bar-row">' +
+              '<span><b>' + label + '</b></span>' +
+              '<div class="stats-bar-track"><div class="stats-bar-fill" style="width:' + pct + '%"></div></div>' +
+              '<span style="text-align:right;">' + val + ' khách</span></div>';
+          }).join('');
+    }
+  }
+
+  window.statsAddonRefresh = computeStats;
+
+  document.addEventListener('DOMContentLoaded', function(){
+    const dash = document.getElementById('cmd-dashboard');
+    const box = document.getElementById('stats-addon-box');
+    if(dash && box && box.parentElement !== dash){
+      const firstCard = dash.querySelector('.card') || dash;
+      const anchor = firstCard.querySelector('.toolbar') || firstCard.querySelector('.table-wrap');
+      if(anchor) firstCard.insertBefore(box, anchor);
+    }
+    computeStats();
+
+    ['cmdFilterText','cmdFilterStatus','cmdFilterCompany','cmdFilterDay','cmdFilterSession'].forEach(id => {
+      const el = document.getElementById(id);
+      if(el) el.addEventListener('input', computeStats);
+      if(el) el.addEventListener('change', computeStats);
+    });
+  });
+
+  const origRender = window.renderCmdTable;
+  if(typeof origRender === 'function'){
+    window.renderCmdTable = function(){
+      origRender();
+      computeStats();
+    };
+  }
+})();
 </script>
 </body>
 </html>
