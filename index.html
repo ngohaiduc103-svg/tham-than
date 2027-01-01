@@ -71,6 +71,16 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Thăm quân nhân" />
   <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/1828/1828884.png" />
+<style id="license-style">
+  #license-bar{background:#fff8e1;border:1px solid #ffe082;color:#5d4037;padding:8px 12px;border-radius:8px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  #license-lock{position:fixed;inset:0;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9999}
+  .lic-card{background:#fff;max-width:420px;width:100%;padding:20px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .lic-card h3{margin:0 0 6px;color:#1b5e20}
+  .lic-card input{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin:10px 0;font-size:14px}
+  .lic-row{display:flex;gap:8px}
+  .lic-btn{flex:1;padding:10px;border:none;border-radius:8px;font-weight:700;cursor:pointer;background:#1b5e20;color:#fff}
+  .lic-msg{color:#c62828;font-size:13px;margin-top:8px;min-height:18px}
+</style>
 </head>
 <body>
 <div class="container">
@@ -629,6 +639,75 @@
     const url = window.location.href.split('?')[0];
     navigator.clipboard.writeText(url).then(() => alert('Đã sao chép link: ' + url));
   }
+</script>
+<script id="license-script">
+(function(){
+  const TRIAL_DAYS = 30;
+  const KEY_START = 'tq_trial_start_v1';
+  const KEY_UNLOCK = 'tq_license_unlocked_v1';
+  // Doi danh sach ma kich hoat theo don vi cua ban
+  const VALID_CODES = ['D1-PRO-2027', 'THAMTHAN-FULL', 'C1C2-FOREVER'];
+
+  function getStart(){
+    let v = Number(localStorage.getItem(KEY_START));
+    if(!v){ v = Date.now(); localStorage.setItem(KEY_START, String(v)); }
+    return v;
+  }
+  function isUnlocked(){ return localStorage.getItem(KEY_UNLOCK) === '1'; }
+  function daysLeft(){
+    const elapsed = (Date.now() - getStart()) / 86400000;
+    return Math.ceil(TRIAL_DAYS - elapsed);
+  }
+  function normalizeCode(s){ return (s || '').trim().toUpperCase(); }
+
+  function renderBar(){
+    const container = document.querySelector('.container') || document.body;
+    let bar = document.getElementById('license-bar');
+    if(!bar){
+      bar = document.createElement('div');
+      bar.id = 'license-bar';
+      container.prepend(bar);
+    }
+    if(isUnlocked()){
+      bar.innerHTML = '<span>Bản quyền: <b>Đã kích hoạt vĩnh viễn</b></span><button type="button" onclick="window.__resetLic()" style="border:1px solid #ccc;background:#fff;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:12px">Đặt lại</button>';
+    } else {
+      const rem = Math.max(0, daysLeft());
+      bar.innerHTML = '<span>Dùng thử còn: <b>' + rem + ' ngày</b> / ' + TRIAL_DAYS + ' ngày</span><button type="button" onclick="window.__openLicModal()" style="border:1px solid #1b5e20;background:#fff;color:#1b5e20;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:700">Nhập mã</button>';
+    }
+  }
+
+  function showLockModal(){
+    if(document.getElementById('license-lock')) return;
+    const modal = document.createElement('div');
+    modal.id = 'license-lock';
+    modal.innerHTML = '<div class="lic-card"><h3>Hết hạn dùng thử 30 ngày</h3><p style="margin:0;font-size:13px;color:#475569">Dán mã kích hoạt để mở khóa sử dụng vĩnh viễn.</p><input id="lic-input" placeholder="Ví dụ: D1-PRO-2027" autocomplete="off" /><div class="lic-row"><button class="lic-btn" id="lic-submit" type="button">Kích hoạt</button></div><div class="lic-msg" id="lic-msg"></div></div>';
+    document.body.appendChild(modal);
+    document.getElementById('lic-submit').onclick = function(){
+      const code = normalizeCode(document.getElementById('lic-input').value);
+      if(VALID_CODES.includes(code)){
+        localStorage.setItem(KEY_UNLOCK, '1');
+        modal.remove();
+        renderBar();
+      } else {
+        document.getElementById('lic-msg').textContent = 'Mã kích hoạt không hợp lệ.';
+      }
+    };
+  }
+
+  window.__openLicModal = showLockModal;
+  window.__resetLic = function(){
+    if(confirm('Xóa trạng thái kích hoạt trên trình duyệt này?')){
+      localStorage.removeItem(KEY_UNLOCK);
+      renderBar();
+      if(daysLeft() <= 0) showLockModal();
+    }
+  };
+
+  window.addEventListener('DOMContentLoaded', function(){
+    renderBar();
+    if(!isUnlocked() && daysLeft() <= 0) showLockModal();
+  });
+})();
 </script>
 </body>
 </html>
