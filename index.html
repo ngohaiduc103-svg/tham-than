@@ -82,14 +82,14 @@ async function send() {
   btn.textContent = 'Đang gửi...';
   msg.className = 'msg';
   try {
-    await fetch(SCRIPT_URL, {
+    const res = await fetch(SCRIPT_URL, {
       method: 'POST',
-      mode: 'no-cors',
+      redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
     });
     msg.className = 'msg ok';
-    msg.textContent = 'Đã gửi yêu cầu thành công! Vui lòng kiểm tra bảng Google Sheets (sheet DanhSach).';
+    const txt = await res.text(); msg.textContent = 'PHAN HOI TU SERVER: ' + txt;
   } catch (e) {
     msg.className = 'msg err';
     msg.textContent = 'Lỗi kết nối: ' + e.message;
