@@ -244,9 +244,23 @@
             <button class="btn-outline" onclick="testSound()">Thử chuông</button>
             <button class="btn-outline" onclick="loadCommanderData()">Làm mới</button>
             <button class="btn-danger" onclick="logoutCommander()">Đăng xuất</button>
+            <button class="btn-outline" onclick="toggleChangePassBox()">Đổi mật khẩu</button>
           </div>
         </div>
 
+                <div id="cmd-pass-box" class="card hidden" style="background:#f8faf8;border:1px solid #cbd5e1;margin-top:10px;">
+          <h4 style="margin:0 0 8px;color:#1b5e20;">Đổi mật khẩu chỉ huy</h4>
+          <label>Mật khẩu hiện tại</label>
+          <input type="password" id="oldCmdPass" placeholder="Mặc định: 123456" />
+          <label>Mật khẩu mới (tối thiểu 4 ký tự)</label>
+          <input type="password" id="newCmdPass" placeholder="Nhập mật khẩu mới" />
+          <label>Nhập lại mật khẩu mới</label>
+          <input type="password" id="confirmCmdPass" placeholder="Nhập lại mật khẩu mới" />
+          <div style="display:flex;gap:8px;margin-top:12px;">
+            <button class="btn-primary" style="margin:0;flex:1;" onclick="saveNewCommanderPass()">Lưu mật khẩu</button>
+            <button class="btn-outline" onclick="toggleChangePassBox()">Hủy</button>
+          </div>
+        </div>
         <div class="stats-grid">
           <div class="stat-box"><div class="stat-num" id="st-total">0</div><div class="stat-label">Lượt đăng ký</div></div>
           <div class="stat-box"><div class="stat-num" id="st-guests">0</div><div class="stat-label">Tổng người thăm</div></div>
@@ -506,28 +520,77 @@
     searchTicket();
   }
 
+    const CMD_PASS_KEY = 'tq_cmd_passwords_v1';
+  const DEFAULT_CMD_PASS = '123456';
+
+  function getCmdPasswords() {
+    try { return JSON.parse(localStorage.getItem(CMD_PASS_KEY) || '{}'); }
+    catch (e) { return {}; }
+  }
+
+  function getCommanderPassword(scope) {
+    const map = getCmdPasswords();
+    return map[scope] || DEFAULT_CMD_PASS;
+  }
+
   function loginCommander() {
     const u = document.getElementById('cmdUser').value.trim().toLowerCase();
     const p = document.getElementById('cmdPass').value.trim();
     const allowed = ['c1', 'c2', 'd1', 'admin'];
-    if (!allowed.includes(u) || p !== '123456') {
-      return alert('Sai tài khoản hoặc mật khẩu (Tài khoản: c1, c2, d1, admin | Mật khẩu: 123456)');
+    if (!allowed.includes(u) || p !== getCommanderPassword(u)) {
+      return alert('Sai tài khoản hoặc mật khẩu (mặc định: 123456)');
     }
-    getAudioCtx();
+    if (typeof getAudioCtx === 'function') getAudioCtx();
     currentCmdScope = u;
     knownArrivedIds = new Set();
     document.getElementById('cmd-login').classList.add('hidden');
     document.getElementById('cmd-dashboard').classList.remove('hidden');
     document.getElementById('cmd-title').innerText = 'Chỉ huy đơn vị: ' + u.toUpperCase();
+    const box = document.getElementById('cmd-pass-box');
+    if (box) box.classList.add('hidden');
     loadCommanderData(true);
-    toggleAutoRefresh();
+    if (typeof toggleAutoRefresh === 'function') toggleAutoRefresh();
   }
 
   function logoutCommander() {
     currentCmdScope = null;
     if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+    const box = document.getElementById('cmd-pass-box');
+    if (box) box.classList.add('hidden');
     document.getElementById('cmd-dashboard').classList.add('hidden');
     document.getElementById('cmd-login').classList.remove('hidden');
+  }
+
+  function toggleChangePassBox() {
+    const box = document.getElementById('cmd-pass-box');
+    if (!box) return;
+    box.classList.toggle('hidden');
+    document.getElementById('oldCmdPass').value = '';
+    document.getElementById('newCmdPass').value = '';
+    document.getElementById('confirmCmdPass').value = '';
+  }
+
+  function saveNewCommanderPass() {
+    if (!currentCmdScope) return;
+    const oldP = document.getElementById('oldCmdPass').value.trim();
+    const newP = document.getElementById('newCmdPass').value.trim();
+    const confP = document.getElementById('confirmCmdPass').value.trim();
+
+    if (oldP !== getCommanderPassword(currentCmdScope)) {
+      return alert('Mật khẩu hiện tại không đúng.');
+    }
+    if (newP.length < 4) {
+      return alert('Mật khẩu mới phải có ít nhất 4 ký tự.');
+    }
+    if (newP !== confP) {
+      return alert('Nhập lại mật khẩu mới không khớp.');
+    }
+
+    const map = getCmdPasswords();
+    map[currentCmdScope] = newP;
+    localStorage.setItem(CMD_PASS_KEY, JSON.stringify(map));
+    alert('Đã đổi mật khẩu cho tài khoản ' + currentCmdScope.toUpperCase() + '.');
+    toggleChangePassBox();
   }
 
   function toggleAutoRefresh() {
