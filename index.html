@@ -1,103 +1,571 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Đăng ký thăm quân nhân</title>
-<style>
-  :root{--primary:#1b5e20;--bg:#f4f6f4;--card:#fff;--border:#d0d7de;--danger:#c62828}
-  *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-  body{margin:0;background:var(--bg);color:#1f2328}
-  .container{max-width:640px;margin:0 auto;padding:12px}
-  .header{background:linear-gradient(135deg,#1b5e20,#2e7d32);color:#fff;padding:16px;border-radius:12px;margin-bottom:12px}
-  .header h1{margin:0;font-size:18px}
-  .card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:14px}
-  label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
-  input,select,textarea{width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:14px}
-  .btn{width:100%;padding:12px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;margin-top:16px}
-  .btn:disabled{background:#9e9e9e}
-  .msg{margin-top:12px;padding:10px;border-radius:8px;font-size:13px;display:none}
-  .ok{display:block;background:#e8f5e9;color:#1b5e20;border:1px solid #a5d6a7}
-  .err{display:block;background:#ffebee;color:#c62828;border:1px solid #ef9a9a}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng ký thăm quân nhân</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --primary:#1b5e20; --primary-light:#e8f5e9; --bg:#f4f6f4;
+      --card:#fff; --border:#d0d7de; --text:#1f2328; --danger:#c62828;
+    }
+    * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); }
+    .container { max-width:960px; margin:0 auto; padding:12px; }
+    .header {
+      background:linear-gradient(135deg,#1b5e20,#2e7d32); color:#fff;
+      padding:16px; border-radius:12px; display:flex; align-items:center; gap:12px; margin-bottom:12px;
+    }
+    .star-badge {
+      width:44px; height:44px; border-radius:50%; background:#d32f2f; border:2px solid #ffd54f;
+      display:flex; align-items:center; justify-content:center; color:#ffd54f; font-size:24px; flex-shrink:0;
+    }
+    .header h1 { margin:0; font-size:18px; }
+    .header p { margin:4px 0 0; font-size:12px; opacity:.9; }
+    .tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:14px; }
+    .tab-btn {
+      padding:10px 6px; border:1px solid var(--border); background:#fff;
+      border-radius:8px; font-weight:600; font-size:13px; cursor:pointer; color:#444;
+    }
+    .tab-btn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+    .card { background:var(--card); border-radius:12px; padding:16px; box-shadow:0 1px 4px rgba(0,0,0,.06); margin-bottom:14px; }
+    .section-title { font-weight:700; color:var(--primary); margin:14px 0 8px; font-size:15px; border-left:4px solid var(--primary); padding-left:8px; }
+    label { display:block; font-size:13px; font-weight:600; margin:10px 0 4px; }
+    .req { color:var(--danger); }
+    input,select,textarea { width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; font-size:14px; background:#fff; }
+    input:focus,select:focus,textarea:focus { outline:none; border-color:var(--primary); }
+    .choice-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px; }
+    .choice-btn { padding:10px; border:1px solid var(--border); border-radius:8px; background:#fff; text-align:center; cursor:pointer; font-size:13px; }
+    .choice-btn.selected { background:var(--primary-light); border:2px solid var(--primary); color:var(--primary); font-weight:700; }
+    .btn-primary { width:100%; padding:12px; background:var(--primary); color:#fff; border:none; border-radius:8px; font-size:15px; font-weight:700; cursor:pointer; margin-top:16px; }
+    .btn-primary:disabled { background:#9e9e9e; cursor:not-allowed; }
+    .btn-danger { background:#ffebee; color:var(--danger); border:1px solid #ef9a9a; padding:8px 14px; border-radius:8px; font-weight:600; cursor:pointer; }
+    .btn-outline { background:#fff; color:var(--primary); border:1px solid var(--primary); padding:8px 12px; border-radius:8px; font-weight:600; cursor:pointer; font-size:13px; }
+    .ticket-code { font-size:26px; font-weight:800; color:var(--primary); letter-spacing:1px; margin:6px 0; }
+    .status-steps { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:12px 0; text-align:center; font-size:12px; }
+    .step { padding:8px 4px; border-radius:6px; background:#eee; color:#666; font-weight:600; }
+    .step.done { background:var(--primary); color:#fff; }
+    .notice-box { background:#fffde7; border:1px solid #fff59d; padding:12px; border-radius:8px; font-size:13px; line-height:1.5; margin-top:12px; }
+    .stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:12px 0; }
+    .stat-box { background:#f8faf8; border:1px solid #e0e6e0; padding:10px; border-radius:8px; text-align:center; }
+    .stat-num { font-size:22px; font-weight:800; color:var(--primary); }
+    .stat-label { font-size:12px; color:#555; }
+    .toolbar { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; align-items:center; }
+    .toolbar input, .toolbar select { flex:1; min-width:140px; }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th,td { border-bottom:1px solid #eee; padding:10px 8px; text-align:left; vertical-align:top; }
+    th { background:#f1f5f1; color:var(--primary); white-space:nowrap; }
+    .badge { padding:3px 8px; border-radius:12px; font-size:11px; font-weight:700; display:inline-block; white-space:nowrap; }
+    .bg-wait { background:#fff3e0; color:#e65100; }
+    .bg-arrived { background:#ffebee; color:#c62828; }
+    .bg-done { background:#e8f5e9; color:#2e7d32; }
+    .bg-cancel { background:#eeeeee; color:#616161; }
+    .hidden { display:none !important; }
+    @media(max-width:600px){ .stats-grid{grid-template-columns:repeat(2,1fr);} }
+  </style>
 </head>
 <body>
 <div class="container">
   <div class="header">
-    <h1>Đăng ký thăm quân nhân</h1>
-    <div style="font-size:12px;opacity:.9">Gửi trực tiếp về Google Sheets</div>
+    <div class="star-badge">★</div>
+    <div>
+      <h1>Đăng ký thăm quân nhân</h1>
+      <p>Hệ thống đăng ký thăm và báo đã đến bằng mã QR</p>
+    </div>
   </div>
-  <div class="card">
-    <label>Họ và tên quân nhân *</label>
-    <input id="soldierName" placeholder="Ví dụ: Trần Văn Bình" />
-    <label>Tiểu đoàn *</label>
-    <select id="battalion"><option value="d1">Tiểu đoàn 1 (d1)</option><option value="d2" selected>Tiểu đoàn 2 (d2)</option></select>
-    <label>Đại đội *</label>
-    <select id="company"><option value="c5">Đại đội 5 (c5)</option><option value="c6">Đại đội 6 (c6)</option><option value="c7">Đại đội 7 (c7)</option><option value="c8">Đại đội 8 (c8)</option></select>
-    <label>Trung đội *</label>
-    <select id="platoon"><option value="b1">Trung đội 1 (b1)</option><option value="b2">Trung đội 2 (b2)</option><option value="b3">Trung đội 3 (b3)</option></select>
-    <label>Họ và tên người thăm *</label>
-    <input id="visitorName" placeholder="Ví dụ: Trần Văn Hòa" />
-    <label>Mối quan hệ *</label>
-    <select id="relation"><option value="Bố">Bố</option><option value="Mẹ">Mẹ</option><option value="Vợ">Vợ</option><option value="Anh/Chị/Em">Anh/Chị/Em</option><option value="Người thân khác">Người thân khác</option></select>
-    <label>Số điện thoại *</label>
-    <input id="phone" type="tel" placeholder="0912345678" />
-    <label>Số người thăm *</label>
-    <input id="guestCount" type="number" value="2" min="1" max="10" />
-    <label>Ngày thăm *</label>
-    <select id="visitDay"><option value="Thứ Bảy">Thứ Bảy</option><option value="Chủ nhật">Chủ nhật</option></select>
-    <label>Buổi thăm *</label>
-    <select id="visitSession"><option value="Sáng 07:30-11:00">Sáng 07:30-11:00</option><option value="Chiều 13:30-17:00">Chiều 13:30-17:00</option></select>
-    <label>Ghi chú</label>
-    <textarea id="note" rows="2"></textarea>
-    <button class="btn" id="btn" onclick="send()">Gửi đăng ký</button>
-    <div id="msg" class="msg"></div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('register',this)">Đăng ký</button>
+    <button class="tab-btn" onclick="switchTab('checkin',this)">Báo đã đến</button>
+    <button class="tab-btn" onclick="switchTab('commander',this)">Chỉ huy</button>
+    <button class="tab-btn" onclick="switchTab('qr',this)">Mã QR</button>
+  </div>
+
+  <!-- TAB 1: ĐĂNG KÝ -->
+  <div id="tab-register" class="tab-content">
+    <div id="register-form-card" class="card">
+      <div id="last-ticket-banner" class="notice-box hidden" style="margin-top:0;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <span id="last-ticket-text"></span>
+        <button class="btn-outline" onclick="openLastTicket()">Xem lại</button>
+      </div>
+      <h3 style="margin:0 0 4px;">Phiếu đăng ký thăm</h3>
+      <p style="margin:0;font-size:12px;color:#555;">Đăng ký trước cho buổi thăm Thứ Bảy, Chủ nhật cùng tuần.</p>
+
+      <div class="section-title">Quân nhân được thăm</div>
+      <label>Họ và tên quân nhân <span class="req">*</span></label>
+      <input type="text" id="soldierName" placeholder="Ví dụ: Trần Văn Bình" />
+
+      <label>Tiểu đoàn <span class="req">*</span></label>
+      <select id="battalion">
+        <option value="d1">Tiểu đoàn 1 (d1)</option>
+        <option value="d2" selected>Tiểu đoàn 2 (d2)</option>
+      </select>
+
+      <label>Đại đội <span class="req">*</span></label>
+      <select id="company">
+        <option value="c5">Đại đội 5 (c5)</option>
+        <option value="c6">Đại đội 6 (c6)</option>
+        <option value="c7">Đại đội 7 (c7)</option>
+        <option value="c8">Đại đội 8 (c8)</option>
+      </select>
+
+      <label>Trung đội <span class="req">*</span></label>
+      <select id="platoon">
+        <option value="b1">Trung đội 1 (b1)</option>
+        <option value="b2">Trung đội 2 (b2)</option>
+        <option value="b3">Trung đội 3 (b3)</option>
+      </select>
+
+      <div class="section-title">Đại diện gia đình</div>
+      <label>Họ và tên người đại diện <span class="req">*</span></label>
+      <input type="text" id="visitorName" placeholder="Ví dụ: Trần Văn Hòa" />
+
+      <label>Mối quan hệ với quân nhân <span class="req">*</span></label>
+      <select id="relation">
+        <option value="">Chọn...</option>
+        <option value="Bố">Bố</option>
+        <option value="Mẹ">Mẹ</option>
+        <option value="Vợ">Vợ</option>
+        <option value="Anh/Chị/Em">Anh/Chị/Em</option>
+        <option value="Người thân khác">Người thân khác</option>
+      </select>
+
+      <label>Số điện thoại <span class="req">*</span></label>
+      <input type="tel" id="phone" placeholder="0912345678" />
+
+      <label>Số CCCD (nếu có, 12 số)</label>
+      <input type="text" id="cccd" maxlength="12" placeholder="001080012345" />
+
+      <label>Số người đến thăm <span class="req">*</span></label>
+      <input type="number" id="guestCount" value="2" min="1" max="10" />
+
+      <label>Thời gian thăm <span class="req">*</span></label>
+      <div class="choice-grid" id="day-choices">
+        <div class="choice-btn selected" data-val="Thứ Bảy" onclick="selectChoice('day',this)">Thứ Bảy</div>
+        <div class="choice-btn" data-val="Chủ nhật" onclick="selectChoice('day',this)">Chủ nhật</div>
+      </div>
+      <div class="choice-grid" id="session-choices">
+        <div class="choice-btn selected" data-val="Sáng 07:30-11:00" onclick="selectChoice('session',this)">Sáng<br><small>07:30-11:00</small></div>
+        <div class="choice-btn" data-val="Chiều 13:30-17:00" onclick="selectChoice('session',this)">Chiều<br><small>13:30-17:00</small></div>
+      </div>
+
+      <label>Góp ý với chỉ huy (Không bắt buộc)</label>
+      <textarea id="note" rows="2" placeholder="Ví dụ: Gia đình xin mang ít đồ ăn quê cho cháu."></textarea>
+
+      <button class="btn-primary" id="btn-submit" onclick="submitRegistration()">Gửi đăng ký</button>
+    </div>
+
+    <div id="ticket-result-card" class="card hidden">
+      <div style="font-size:12px;color:#555;">Mã đăng ký, vui lòng chụp màn hình lại</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div class="ticket-code" id="res-code">TQ0000-001</div>
+        <button class="btn-outline" onclick="copyTicketCode()">Sao chép mã</button>
+      </div>
+      <table style="margin:8px 0;">
+        <tr><td>Quân nhân</td><td id="res-soldier" style="font-weight:700;"></td></tr>
+        <tr><td>Đơn vị</td><td id="res-unit"></td></tr>
+        <tr><td>Người thăm</td><td id="res-visitor"></td></tr>
+        <tr><td>Thời gian</td><td id="res-time"></td></tr>
+        <tr><td>Điện thoại</td><td id="res-phone"></td></tr>
+      </table>
+
+      <div class="status-steps">
+        <div class="step done" id="step-1">Đã đăng ký</div>
+        <div class="step" id="step-2">Đã tới nơi</div>
+        <div class="step" id="step-3">Đã bảo quân nhân</div>
+      </div>
+
+      <div style="display:flex;gap:8px;">
+        <button class="btn-primary" id="btn-arrived-ticket" style="margin:0;flex:2;" onclick="markArrivedFromTicket()">Tôi đã tới nơi</button>
+        <button class="btn-danger" style="flex:1;" onclick="cancelFromTicket()">Hủy phiếu</button>
+      </div>
+
+      <div class="notice-box">
+        <strong>Lưu ý khi đến thăm:</strong>
+        <ul style="margin:6px 0 0;padding-left:18px;">
+          <li>Mang CCCD bản gốc để trực ban đối chiếu.</li>
+          <li>Tối đa 10 người thăm mỗi quân nhân trong ngày.</li>
+          <li>Không mang rượu bia, chất cấm vào doanh trại.</li>
+        </ul>
+      </div>
+      <button class="btn-outline" style="width:100%;margin-top:10px;" onclick="resetForm()">Đăng ký phiếu mới</button>
+    </div>
+  </div>
+
+  <!-- TAB 2: BÁO ĐÃ ĐẾN -->
+  <div id="tab-checkin" class="tab-content hidden">
+    <div class="card">
+      <h3 style="margin:0 0 6px;">Gia đình đã tới đơn vị</h3>
+      <p style="font-size:13px;color:#555;margin:0 0 12px;">Nhập số điện thoại hoặc mã đăng ký (TQ...), sau đó bấm Tìm.</p>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="searchQuery" placeholder="0912345678 hoặc TQ..." />
+        <button class="btn-primary" id="btn-search" style="width:auto;margin:0;padding:0 20px;" onclick="searchTicket()">Tìm</button>
+      </div>
+      <div id="search-result" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: CHỈ HUY -->
+  <div id="tab-commander" class="tab-content hidden">
+    <div id="cmd-login" class="card">
+      <h3 style="margin:0 0 6px;">Đăng nhập chỉ huy</h3>
+      <p style="font-size:13px;color:#555;">Tài khoản: <b>c5–c8</b> (Đại đội), <b>d1–d2</b> (Tiểu đoàn), hoặc <b>admin</b> (xem tất cả).</p>
+      <label>Tên đăng nhập</label>
+      <input type="text" id="cmdUser" placeholder="c5, d2, admin..." />
+      <label>Mật khẩu</label>
+      <input type="password" id="cmdPass" placeholder="Mặc định: 123456" />
+      <button class="btn-primary" onclick="loginCommander()">Đăng nhập</button>
+    </div>
+
+    <div id="cmd-dashboard" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <h3 id="cmd-title" style="margin:0;color:var(--primary);">Chỉ huy</h3>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <label style="margin:0;font-size:12px;display:flex;align-items:center;gap:4px;font-weight:normal;">
+              <input type="checkbox" id="autoRefreshChk" style="width:auto;" onchange="toggleAutoRefresh()"> Tự làm mới (30s)
+            </label>
+            <button class="btn-outline" onclick="loadCommanderData()">Làm mới</button>
+            <button class="btn-danger" onclick="logoutCommander()">Đăng xuất</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-num" id="st-total">0</div><div class="stat-label">Lượt đăng ký</div></div>
+          <div class="stat-box"><div class="stat-num" id="st-guests">0</div><div class="stat-label">Tổng người thăm</div></div>
+          <div class="stat-box"><div class="stat-num" id="st-arrived" style="color:#c62828;">0</div><div class="stat-label">Đang chờ tại cổng</div></div>
+          <div class="stat-box"><div class="stat-num" id="st-done">0</div><div class="stat-label">Đã báo quân nhân</div></div>
+        </div>
+
+        <div class="section-title">Người thân đang đợi (Cần báo quân nhân)</div>
+        <div id="waiting-list"></div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:8px;">
+          <div class="section-title" style="margin:0;">Danh sách đăng ký</div>
+          <button class="btn-outline" onclick="exportCSV()">Xuất Excel (CSV)</button>
+        </div>
+
+        <div class="toolbar">
+          <input type="text" id="cmdFilterText" placeholder="Tìm tên quân nhân, người thăm, SĐT..." oninput="renderCmdTable()" />
+          <select id="cmdFilterStatus" onchange="renderCmdTable()">
+            <option value="">Tất cả trạng thái</option>
+            <option value="Đã đăng ký">Đã đăng ký</option>
+            <option value="Đã tới nơi">Đã tới nơi</option>
+            <option value="Đã bảo quân nhân">Đã bảo quân nhân</option>
+            <option value="Đã hủy">Đã hủy</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã</th><th>Quân nhân</th><th>Đơn vị</th><th>Người thăm</th><th>SL</th><th>Thời gian</th><th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody id="cmd-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: MÃ QR -->
+  <div id="tab-qr" class="tab-content hidden">
+    <div class="card" style="text-align:center;">
+      <h3 style="margin:0 0 8px;">Mã QR dán tại cổng gác & Nhà khách</h3>
+      <p style="font-size:13px;color:#555;">Gia đình quét mã này để mở trang đăng ký hoặc báo đã tới đơn vị.</p>
+      <div id="qrcode-box" style="display:flex;justify-content:center;margin:16px 0;"></div>
+      <div id="qr-url-text" style="font-size:12px;color:#1b5e20;font-weight:600;word-break:break-all;margin-bottom:10px;"></div>
+      <button class="btn-outline" onclick="copyPageUrl()">Sao chép đường link web</button>
+    </div>
   </div>
 </div>
+
 <script>
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby7YaMN5rqsfT6UV_vGznq_AYorCEM49WpZy0E88HsuLP_L-eBpVJF0y6OobZ2ijAr0/exec";
-async function send() {
-  const msg = document.getElementById('msg');
-  const btn = document.getElementById('btn');
-  const payload = {
-    soldierName: document.getElementById('soldierName').value.trim(),
-    battalion: document.getElementById('battalion').value,
-    company: document.getElementById('company').value,
-    platoon: document.getElementById('platoon').value,
-    visitorName: document.getElementById('visitorName').value.trim(),
-    relation: document.getElementById('relation').value,
-    phone: document.getElementById('phone').value.trim(),
-    cccd: '',
-    guestCount: document.getElementById('guestCount').value,
-    visitDay: document.getElementById('visitDay').value,
-    visitSession: document.getElementById('visitSession').value,
-    note: document.getElementById('note').value.trim()
-  };
-  if (!payload.soldierName || !payload.visitorName || !payload.phone) {
-    msg.className = 'msg err';
-    msg.textContent = 'Vui lòng điền đủ họ tên quân nhân, người thăm và số điện thoại.';
-    return;
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby7YaMN5rqsfT6UV_vGznq_AYorCEM49WpZy0E88HsuLP_L-eBpVJF0y6OobZ2ijAr0/exec";
+  let selectedDay = 'Thứ Bảy';
+  let selectedSession = 'Sáng 07:30-11:00';
+  let currentTicket = null;
+  let currentCmdScope = null;
+  let allVisitsCache = [];
+  let autoTimer = null;
+
+  (function init() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('lastTicket') || 'null');
+      if (saved && saved.code) {
+        document.getElementById('last-ticket-text').innerHTML = 'Phiếu gần nhất: <b>' + saved.code + '</b> (' + saved.soldierName + ')';
+        document.getElementById('last-ticket-banner').classList.remove('hidden');
+      }
+    } catch(e){}
+  })();
+
+  function openLastTicket() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('lastTicket') || 'null');
+      if (saved) { currentTicket = saved; showTicket(saved); }
+    } catch(e){}
   }
-  btn.disabled = true;
-  btn.textContent = 'Đang gửi...';
-  msg.className = 'msg';
-  try {
+
+  function switchTab(tabName, btnEl) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + tabName).classList.remove('hidden');
+    if (btnEl) btnEl.classList.add('active');
+    if (tabName === 'qr') renderQR();
+    if (tabName === 'commander' && currentCmdScope) loadCommanderData();
+  }
+
+  function selectChoice(type, el) {
+    const parent = type === 'day' ? 'day-choices' : 'session-choices';
+    document.querySelectorAll('#' + parent + ' .choice-btn').forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+    if (type === 'day') selectedDay = el.dataset.val;
+    else selectedSession = el.dataset.val;
+  }
+
+  async function apiPost(payload) {
     const res = await fetch(SCRIPT_URL, {
       method: 'POST',
       redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
     });
-    msg.className = 'msg ok';
-    const txt = await res.text(); msg.textContent = 'PHAN HOI TU SERVER: ' + txt;
-  } catch (e) {
-    msg.className = 'msg err';
-    msg.textContent = 'Lỗi kết nối: ' + e.message;
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Gửi đăng ký';
+    return await res.json();
   }
-}
+
+  async function apiGet() {
+    const res = await fetch(SCRIPT_URL, { redirect: 'follow' });
+    return await res.json();
+  }
+
+  async function submitRegistration() {
+    const payload = {
+      soldierName: document.getElementById('soldierName').value.trim(),
+      battalion: document.getElementById('battalion').value,
+      company: document.getElementById('company').value,
+      platoon: document.getElementById('platoon').value,
+      visitorName: document.getElementById('visitorName').value.trim(),
+      relation: document.getElementById('relation').value,
+      phone: document.getElementById('phone').value.trim(),
+      cccd: document.getElementById('cccd').value.trim(),
+      guestCount: document.getElementById('guestCount').value,
+      visitDay: selectedDay,
+      visitSession: selectedSession,
+      note: document.getElementById('note').value.trim()
+    };
+    if (!payload.soldierName || !payload.visitorName || !payload.relation || !payload.phone) {
+      return alert('Vui lòng điền đầy đủ các mục có dấu sao (*)');
+    }
+    const btn = document.getElementById('btn-submit');
+    btn.disabled = true; btn.innerText = 'Đang gửi đăng ký...';
+    try {
+      const data = await apiPost(payload);
+      if (data.error) return alert(data.error);
+      currentTicket = data;
+      localStorage.setItem('lastTicket', JSON.stringify(data));
+      showTicket(data);
+    } catch (err) {
+      alert('Lỗi kết nối tới Google Sheets: ' + err.message);
+    } finally {
+      btn.disabled = false; btn.innerText = 'Gửi đăng ký';
+    }
+  }
+
+  function showTicket(t) {
+    document.getElementById('register-form-card').classList.add('hidden');
+    document.getElementById('ticket-result-card').classList.remove('hidden');
+    document.getElementById('res-code').innerText = t.code;
+    document.getElementById('res-soldier').innerText = t.soldierName;
+    document.getElementById('res-unit').innerText = (t.platoon || '').toUpperCase() + ' - ' + (t.company || '').toUpperCase() + ' - ' + (t.battalion || '').toUpperCase();
+    document.getElementById('res-visitor').innerText = t.visitorName + ' (' + t.relation + '), ' + t.guestCount + ' người';
+    document.getElementById('res-time').innerText = t.visitDay + ', ' + t.visitSession;
+    document.getElementById('res-phone').innerText = t.phone;
+    document.getElementById('step-2').classList.toggle('done', t.status === 'Đã tới nơi' || t.status === 'Đã bảo quân nhân');
+    document.getElementById('step-3').classList.toggle('done', t.status === 'Đã bảo quân nhân');
+  }
+
+  function copyTicketCode() {
+    if (!currentTicket) return;
+    navigator.clipboard.writeText(currentTicket.code).then(() => alert('Đã sao chép mã: ' + currentTicket.code));
+  }
+
+  async function markArrivedFromTicket() {
+    if (!currentTicket) return;
+    const btn = document.getElementById('btn-arrived-ticket');
+    btn.disabled = true; btn.innerText = 'Đang báo chỉ huy...';
+    try {
+      const res = await apiPost({ action: 'updateStatus', id: currentTicket.id, status: 'Đã tới nơi' });
+      if (res.success) {
+        currentTicket.status = 'Đã tới nơi';
+        localStorage.setItem('lastTicket', JSON.stringify(currentTicket));
+        showTicket(currentTicket);
+        alert('Đã báo tới nơi! Chỉ huy đơn vị sẽ nhận thông báo ngay.');
+      }
+    } catch(e) { alert('Lỗi: ' + e.message); }
+    finally { btn.disabled = false; btn.innerText = 'Tôi đã tới nơi'; }
+  }
+
+  async function cancelFromTicket() {
+    if (!currentTicket || !confirm('Bạn chắc chắn muốn hủy phiếu đăng ký này?')) return;
+    await apiPost({ action: 'updateStatus', id: currentTicket.id, status: 'Đã hủy' });
+    localStorage.removeItem('lastTicket');
+    resetForm();
+  }
+
+  function resetForm() {
+    document.getElementById('ticket-result-card').classList.add('hidden');
+    document.getElementById('register-form-card').classList.remove('hidden');
+  }
+
+  async function searchTicket() {
+    const q = document.getElementById('searchQuery').value.trim().toLowerCase();
+    if (!q) return;
+    const btn = document.getElementById('btn-search');
+    const box = document.getElementById('search-result');
+    btn.disabled = true;
+    box.innerHTML = '<p style="color:#555;">Đang tìm kiếm trên Google Sheets...</p>';
+    try {
+      const list = await apiGet();
+      const found = list.find(x => String(x.phone).toLowerCase() === q || String(x.code).toLowerCase() === q);
+      if (!found) {
+        box.innerHTML = '<p style="color:#c62828;">Không tìm thấy phiếu đăng ký. Vui lòng báo trực ban tại cổng.</p>';
+        return;
+      }
+      box.innerHTML = '<div style="border:1px solid #1b5e20;border-radius:10px;padding:12px;background:#f8faf8;">' +
+        '<div style="display:flex;justify-content:space-between;"><strong>' + found.code + '</strong><span class="badge bg-wait">' + found.status + '</span></div>' +
+        '<p style="margin:6px 0;">Quân nhân: <b>' + found.soldierName + '</b> (' + found.platoon + ' - ' + found.company + ' - ' + found.battalion + ')</p>' +
+        '<p style="margin:6px 0;font-size:13px;">Người thăm: ' + found.visitorName + ' (' + found.relation + ') - ' + found.guestCount + ' người | ' + found.visitDay + ', ' + found.visitSession + '</p>' +
+        (found.status === 'Đã đăng ký'
+          ? '<button class="btn-primary" id="btn-confirm-arrival" onclick="confirmArrival(\'' + found.id + '\')">Xác nhận gia đình đã tới nơi</button>'
+          : '<p style="color:#2e7d32;font-weight:700;margin:8px 0 0;">Đã báo chỉ huy lúc ' + (found.arrivedAt || '') + '. Gia đình vui lòng chờ tại nhà khách.</p>') +
+        '</div>';
+    } catch(e) {
+      box.innerHTML = '<p style="color:#c62828;">Lỗi kết nối: ' + e.message + '</p>';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function confirmArrival(id) {
+    const btn = document.getElementById('btn-confirm-arrival');
+    if (btn) { btn.disabled = true; btn.innerText = 'Đang xác nhận...'; }
+    await apiPost({ action: 'updateStatus', id, status: 'Đã tới nơi' });
+    searchTicket();
+  }
+
+  function loginCommander() {
+    const u = document.getElementById('cmdUser').value.trim().toLowerCase();
+    const p = document.getElementById('cmdPass').value.trim();
+    if (!u || p !== '123456') return alert('Sai tài khoản hoặc mật khẩu (mặc định: 123456)');
+    currentCmdScope = u;
+    document.getElementById('cmd-login').classList.add('hidden');
+    document.getElementById('cmd-dashboard').classList.remove('hidden');
+    document.getElementById('cmd-title').innerText = 'Chỉ huy đơn vị: ' + u.toUpperCase();
+    loadCommanderData();
+  }
+
+  function logoutCommander() {
+    currentCmdScope = null;
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+    document.getElementById('autoRefreshChk').checked = false;
+    document.getElementById('cmd-dashboard').classList.add('hidden');
+    document.getElementById('cmd-login').classList.remove('hidden');
+  }
+
+  function toggleAutoRefresh() {
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+    if (document.getElementById('autoRefreshChk').checked) {
+      autoTimer = setInterval(loadCommanderData, 30000);
+    }
+  }
+
+  async function loadCommanderData() {
+    try {
+      const list = await apiGet();
+      const filtered = list.filter(x => {
+        if (currentCmdScope === 'admin') return true;
+        if (currentCmdScope.startsWith('d')) return x.battalion === currentCmdScope;
+        if (currentCmdScope.startsWith('c')) return x.company === currentCmdScope;
+        return true;
+      });
+      allVisitsCache = filtered;
+      const activeList = filtered.filter(x => x.status !== 'Đã hủy');
+      document.getElementById('st-total').innerText = activeList.length;
+      document.getElementById('st-guests').innerText = activeList.reduce((s, x) => s + Number(x.guestCount || 0), 0);
+      document.getElementById('st-arrived').innerText = activeList.filter(x => x.status === 'Đã tới nơi').length;
+      document.getElementById('st-done').innerText = activeList.filter(x => x.status === 'Đã bảo quân nhân').length;
+
+      const waiting = filtered.filter(x => x.status === 'Đã tới nơi');
+      document.getElementById('waiting-list').innerHTML = waiting.length === 0
+        ? '<p style="font-size:13px;color:#666;">Hiện chưa có gia đình nào đang chờ tại cổng.</p>'
+        : waiting.map(w =>
+            '<div style="border:1px solid #ef9a9a;background:#ffebee;padding:10px;border-radius:8px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+            '<div><strong>' + w.soldierName + '</strong> (' + w.platoon + ' - ' + w.company + ')<br>' +
+            '<small>Gia đình: ' + w.visitorName + ' (' + w.relation + ', ' + w.guestCount + ' người) - Tới lúc ' + (w.arrivedAt || '') + '</small></div>' +
+            '<button class="btn-primary" style="width:auto;margin:0;padding:8px 12px;" onclick="notifySoldier(\'' + w.id + '\',this)">Đã gọi quân nhân ra đón</button></div>'
+          ).join('');
+      renderCmdTable();
+    } catch(e) {
+      document.getElementById('waiting-list').innerHTML = '<p style="color:#c62828;">Lỗi tải dữ liệu: ' + e.message + '</p>';
+    }
+  }
+
+  function renderCmdTable() {
+    const kw = (document.getElementById('cmdFilterText').value || '').trim().toLowerCase();
+    const st = document.getElementById('cmdFilterStatus').value;
+    const rows = allVisitsCache.filter(r => {
+      if (st && r.status !== st) return false;
+      if (kw) {
+        const hay = (r.code + ' ' + r.soldierName + ' ' + r.visitorName + ' ' + r.phone).toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
+      return true;
+    });
+    document.getElementById('cmd-table-body').innerHTML = rows.map(r => {
+      const cls = r.status === 'Đã tới nơi' ? 'bg-arrived' : r.status === 'Đã bảo quân nhân' ? 'bg-done' : r.status === 'Đã hủy' ? 'bg-cancel' : 'bg-wait';
+      return '<tr><td><b>' + r.code + '</b></td><td>' + r.soldierName + '</td><td>' + r.platoon + '-' + r.company + '</td>' +
+        '<td>' + r.visitorName + ' (' + r.relation + ')<br><small>' + r.phone + '</small></td>' +
+        '<td>' + r.guestCount + '</td><td>' + r.visitDay + '<br><small>' + r.visitSession + '</small></td>' +
+        '<td><span class="badge ' + cls + '">' + r.status + '</span></td></tr>';
+    }).join('');
+  }
+
+  async function notifySoldier(id, btn) {
+    btn.disabled = true; btn.innerText = 'Đang cập nhật...';
+    await apiPost({ action: 'updateStatus', id, status: 'Đã bảo quân nhân' });
+    loadCommanderData();
+  }
+
+  function exportCSV() {
+    let csv = '\uFEFFMa,Quan nhan,Don vi,Nguoi tham,Quan he,SDT,So luong,Thoi gian,Trang thai,Gop y\n';
+    allVisitsCache.forEach(r => {
+      csv += '"' + r.code + '","' + r.soldierName + '","' + r.platoon + '-' + r.company + '-' + r.battalion + '","' +
+        r.visitorName + '","' + r.relation + '","' + r.phone + '",' + r.guestCount + ',"' + r.visitDay + ' ' + r.visitSession +
+        '","' + r.status + '","' + (r.note || '') + '"\n';
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'DanhSachThamThan_' + currentCmdScope.toUpperCase() + '.csv';
+    link.click();
+  }
+
+  function renderQR() {
+    const box = document.getElementById('qrcode-box');
+    box.innerHTML = '';
+    const url = window.location.href.split('?')[0];
+    new QRCode(box, { text: url, width: 220, height: 220 });
+    document.getElementById('qr-url-text').innerText = url;
+  }
+
+  function copyPageUrl() {
+    const url = window.location.href.split('?')[0];
+    navigator.clipboard.writeText(url).then(() => alert('Đã sao chép link: ' + url));
+  }
 </script>
 </body>
 </html>
