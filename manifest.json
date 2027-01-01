@@ -1,0 +1,15 @@
+{
+  "name": "Đăng ký thăm quân nhân - Tiểu đoàn 1",
+  "short_name": "Thăm quân nhân",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1b5e20",
+  "theme_color": "#1b5e20",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/1828/1828884.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
