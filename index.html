@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dang ky tham quan nhan</title>
+<style>
+body{font-family:sans-serif;background:#f4f6f4;margin:0;padding:12px}
+.box{max-width:600px;margin:auto;background:#fff;padding:16px;border-radius:10px}
+input,select,button{width:100%;padding:10px;margin:6px 0;box-sizing:border-box;border-radius:6px;border:1px solid #ccc}
+button{background:#1b5e20;color:#fff;font-weight:bold;border:none;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="box">
+<h3>Phiếu đăng ký thăm (Bản kiểm tra)</h3>
+<input id="sName" placeholder="Họ tên quân nhân *" value="Trần Văn Bình">
+<select id="bat"><option value="d2">Tiểu đoàn 2 (d2)</option><option value="d1">Tiểu đoàn 1 (d1)</option></select>
+<select id="com"><option value="c5">Đại đội 5 (c5)</option><option value="c6">Đại đội 6 (c6)</option></select>
+<select id="pla"><option value="b1">Trung đội 1 (b1)</option><option value="b2">Trung đội 2 (b2)</option></select>
+<input id="vName" placeholder="Họ tên người thăm *" value="Trần Văn Hòa">
+<select id="rel"><option value="Bố">Bố</option><option value="Mẹ">Mẹ</option></select>
+<input id="phone" placeholder="Số điện thoại *" value="0912345678">
+<input id="cnt" type="number" value="2">
+<button id="btn" onclick="send()">Gửi đăng ký ngay</button>
+<pre id="log" style="background:#eee;padding:10px;white-space:pre-wrap;font-size:12px"></pre>
+</div>
+<script>
+const API = 'https://google.comAKfycbzmKdkjLyaOYNm7WV74uGxD7BLRwwvR1cJMelFx8sKfqIvoVHaEKlxLvDt_GR5afEta/exec';
+async function send(){
+  const log = document.getElementById('log');
+  log.textContent = 'Đang kết nối tới Google Sheets...';
+  try {
+    const res = await fetch(API, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: {'Content-Type': 'text/plain;charset=utf-8'},
+      body: JSON.stringify({
+        soldierName: document.getElementById('sName').value,
+        battalion: document.getElementById('bat').value,
+        company: document.getElementById('com').value,
+        platoon: document.getElementById('pla').value,
+        visitorName: document.getElementById('vName').value,
+        relation: document.getElementById('rel').value,
+        phone: document.getElementById('phone').value,
+        guestCount: document.getElementById('cnt').value,
+        visitDay: 'Thứ Bảy',
+        visitSession: 'Sáng 07:30-11:00'
+      })
+    });
+    const txt = await res.text();
+    log.textContent = 'KẾT QUẢ TỪ MÁY CHỦ:\n' + txt;
+  } catch(e) {
+    log.textContent = 'LỖI KẾT NỐI:\n' + e.message;
+  }
+}
+</script>
+</body>
+</html>
