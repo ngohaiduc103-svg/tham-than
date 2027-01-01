@@ -1,13 +1,20 @@
 {
-  "name": "Đăng ký thăm quân nhân - Tiểu đoàn 1",
-  "short_name": "Thăm quân nhân",
-  "start_url": "./index.html",
+  "name": "Đăng ký thăm quân nhân",
+  "short_name": "Thăm QN",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#1b5e20",
+  "background_color": "#f4f6f4",
   "theme_color": "#1b5e20",
+  "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/1828/1828884.png",
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }

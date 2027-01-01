@@ -60,6 +60,12 @@
     .hidden { display:none !important; }
     @media(max-width:600px){ .stats-grid{grid-template-columns:repeat(2,1fr);} }
   </style>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Thăm QN" />
+  <meta name="theme-color" content="#1b5e20" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
 </head>
 <body>
 <div class="container">
@@ -408,6 +414,13 @@ async function loginCommander() {
   function exportCSV(){ let csv='\uFEFFMa,Quan nhan,Don vi,Nguoi tham,SDT,So luong,Trang thai\n'; allVisitsCache.forEach(r=>{csv+='"'+r.code+'","'+r.soldierName+'","'+r.platoon+'-'+r.company+'","'+r.visitorName+'","'+r.phone+'",'+r.guestCount+',"'+r.status+'"\n';}); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'})); a.download='DanhSach_'+currentCmdScope.toUpperCase()+'.csv'; a.click(); }
   function renderQR(){ const box=document.getElementById('qrcode-box'); box.innerHTML=''; new QRCode(box,{text:WEB_URL='https://ngohaiduc103-svg.github.io/tham-than/',width:220,height:220}); document.getElementById('qr-url-text').innerText='https://ngohaiduc103-svg.github.io/tham-than/'; }
   function copyPageUrl(){ navigator.clipboard.writeText('https://ngohaiduc103-svg.github.io/tham-than/').then(()=>alert('Đã sao chép link.')); }
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
 </script>
 </body>
 </html>
