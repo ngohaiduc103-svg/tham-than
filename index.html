@@ -533,23 +533,49 @@
     return map[scope] || DEFAULT_CMD_PASS;
   }
 
-  function loginCommander() {
+    async function loginCommander() {
     const u = document.getElementById('cmdUser').value.trim().toLowerCase();
     const p = document.getElementById('cmdPass').value.trim();
-    const allowed = ['c1', 'c2', 'd1', 'admin'];
-    if (!allowed.includes(u) || p !== getCommanderPassword(u)) {
-      return alert('Sai tài khoản hoặc mật khẩu (mặc định: 123456)');
+    if (!u || !p) return alert('Vui lòng nhập tài khoản và mật khẩu.');
+    try {
+      const res = await apiPost({ action: 'loginCommander', username: u, password: p });
+      if (!res || !res.success) return alert((res && res.error) || 'Sai tài khoản hoặc mật khẩu.');
+      if (typeof getAudioCtx === 'function') getAudioCtx();
+      currentCmdScope = res.scope;
+      knownArrivedIds = new Set();
+      document.getElementById('cmd-login').classList.add('hidden');
+      document.getElementById('cmd-dashboard').classList.remove('hidden');
+      document.getElementById('cmd-title').innerText = 'Chỉ huy đơn vị: ' + res.scope.toUpperCase();
+      const box = document.getElementById('cmd-pass-box');
+      if (box) box.classList.add('hidden');
+      await loadCommanderData(true);
+      if (typeof toggleAutoRefresh === 'function') toggleAutoRefresh();
+    } catch (err) {
+      alert('Lỗi kết nối xác thực: ' + err.message);
     }
-    if (typeof getAudioCtx === 'function') getAudioCtx();
-    currentCmdScope = u;
-    knownArrivedIds = new Set();
-    document.getElementById('cmd-login').classList.add('hidden');
-    document.getElementById('cmd-dashboard').classList.remove('hidden');
-    document.getElementById('cmd-title').innerText = 'Chỉ huy đơn vị: ' + u.toUpperCase();
-    const box = document.getElementById('cmd-pass-box');
-    if (box) box.classList.add('hidden');
-    loadCommanderData(true);
-    if (typeof toggleAutoRefresh === 'function') toggleAutoRefresh();
+  }
+
+  async function saveNewCommanderPass() {
+    if (!currentCmdScope) return;
+    const oldP = document.getElementById('oldCmdPass').value.trim();
+    const newP = document.getElementById('newCmdPass').value.trim();
+    const confP = document.getElementById('confirmCmdPass').value.trim();
+    if (!oldP) return alert('Vui lòng nhập mật khẩu hiện tại.');
+    if (newP.length < 4) return alert('Mật khẩu mới phải có ít nhất 4 ký tự.');
+    if (newP !== confP) return alert('Nhập lại mật khẩu mới không khớp.');
+    try {
+      const res = await apiPost({
+        action: 'changeCommanderPassword',
+        username: currentCmdScope,
+        oldPassword: oldP,
+        newPassword: newP
+      });
+      if (!res || !res.success) return alert((res && res.error) || 'Không đổi được mật khẩu.');
+      alert('Đã đổi mật khẩu trên máy chủ cho ' + currentCmdScope.toUpperCase() + '.');
+      toggleChangePassBox();
+    } catch (err) {
+      alert('Lỗi kết nối khi đổi mật khẩu: ' + err.message);
+    }
   }
 
   function logoutCommander() {
