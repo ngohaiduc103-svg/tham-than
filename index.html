@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Đăng ký thăm quân nhân</title>
+<style>
+  :root{--primary:#1b5e20;--bg:#f4f6f4;--card:#fff;--border:#d0d7de;--danger:#c62828}
+  *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  body{margin:0;background:var(--bg);color:#1f2328}
+  .container{max-width:640px;margin:0 auto;padding:12px}
+  .header{background:linear-gradient(135deg,#1b5e20,#2e7d32);color:#fff;padding:16px;border-radius:12px;margin-bottom:12px}
+  .header h1{margin:0;font-size:18px}
+  .card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:14px}
+  label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+  input,select,textarea{width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:14px}
+  .btn{width:100%;padding:12px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;margin-top:16px}
+  .btn:disabled{background:#9e9e9e}
+  .msg{margin-top:12px;padding:10px;border-radius:8px;font-size:13px;display:none}
+  .ok{display:block;background:#e8f5e9;color:#1b5e20;border:1px solid #a5d6a7}
+  .err{display:block;background:#ffebee;color:#c62828;border:1px solid #ef9a9a}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>Đăng ký thăm quân nhân</h1>
+    <div style="font-size:12px;opacity:.9">Gửi trực tiếp về Google Sheets</div>
+  </div>
+  <div class="card">
+    <label>Họ và tên quân nhân *</label>
+    <input id="soldierName" placeholder="Ví dụ: Trần Văn Bình" />
+    <label>Tiểu đoàn *</label>
+    <select id="battalion"><option value="d1">Tiểu đoàn 1 (d1)</option><option value="d2" selected>Tiểu đoàn 2 (d2)</option></select>
+    <label>Đại đội *</label>
+    <select id="company"><option value="c5">Đại đội 5 (c5)</option><option value="c6">Đại đội 6 (c6)</option><option value="c7">Đại đội 7 (c7)</option><option value="c8">Đại đội 8 (c8)</option></select>
+    <label>Trung đội *</label>
+    <select id="platoon"><option value="b1">Trung đội 1 (b1)</option><option value="b2">Trung đội 2 (b2)</option><option value="b3">Trung đội 3 (b3)</option></select>
+    <label>Họ và tên người thăm *</label>
+    <input id="visitorName" placeholder="Ví dụ: Trần Văn Hòa" />
+    <label>Mối quan hệ *</label>
+    <select id="relation"><option value="Bố">Bố</option><option value="Mẹ">Mẹ</option><option value="Vợ">Vợ</option><option value="Anh/Chị/Em">Anh/Chị/Em</option><option value="Người thân khác">Người thân khác</option></select>
+    <label>Số điện thoại *</label>
+    <input id="phone" type="tel" placeholder="0912345678" />
+    <label>Số người thăm *</label>
+    <input id="guestCount" type="number" value="2" min="1" max="10" />
+    <label>Ngày thăm *</label>
+    <select id="visitDay"><option value="Thứ Bảy">Thứ Bảy</option><option value="Chủ nhật">Chủ nhật</option></select>
+    <label>Buổi thăm *</label>
+    <select id="visitSession"><option value="Sáng 07:30-11:00">Sáng 07:30-11:00</option><option value="Chiều 13:30-17:00">Chiều 13:30-17:00</option></select>
+    <label>Ghi chú</label>
+    <textarea id="note" rows="2"></textarea>
+    <button class="btn" id="btn" onclick="send()">Gửi đăng ký</button>
+    <div id="msg" class="msg"></div>
+  </div>
+</div>
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby7YaMN5rqsfT6UV_vGznq_AYorCEM49WpZy0E88HsuLP_L-eBpVJF0y6OobZ2ijAr0/exec";
+async function send() {
+  const msg = document.getElementById('msg');
+  const btn = document.getElementById('btn');
+  const payload = {
+    soldierName: document.getElementById('soldierName').value.trim(),
+    battalion: document.getElementById('battalion').value,
+    company: document.getElementById('company').value,
+    platoon: document.getElementById('platoon').value,
+    visitorName: document.getElementById('visitorName').value.trim(),
+    relation: document.getElementById('relation').value,
+    phone: document.getElementById('phone').value.trim(),
+    cccd: '',
+    guestCount: document.getElementById('guestCount').value,
+    visitDay: document.getElementById('visitDay').value,
+    visitSession: document.getElementById('visitSession').value,
+    note: document.getElementById('note').value.trim()
+  };
+  if (!payload.soldierName || !payload.visitorName || !payload.phone) {
+    msg.className = 'msg err';
+    msg.textContent = 'Vui lòng điền đủ họ tên quân nhân, người thăm và số điện thoại.';
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'Đang gửi...';
+  msg.className = 'msg';
+  try {
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    msg.className = 'msg ok';
+    msg.textContent = 'Đã gửi yêu cầu thành công! Vui lòng kiểm tra bảng Google Sheets (sheet DanhSach).';
+  } catch (e) {
+    msg.className = 'msg err';
+    msg.textContent = 'Lỗi kết nối: ' + e.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Gửi đăng ký';
+  }
+}
+</script>
+</body>
+</html>
