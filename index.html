@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Đăng ký thăm quân nhân</title>
+  <title>Đăng ký thăm quân nhân - Tiểu đoàn 1</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -62,6 +62,7 @@
     .bg-arrived { background:#ffebee; color:#c62828; }
     .bg-done { background:#e8f5e9; color:#2e7d32; }
     .bg-cancel { background:#eeeeee; color:#616161; }
+    .alert-bar { background:#ffebee; border:1px solid #ef9a9a; color:#c62828; padding:10px 12px; border-radius:8px; font-weight:700; margin-bottom:10px; }
     .hidden { display:none !important; }
     @media(max-width:600px){ .stats-grid{grid-template-columns:repeat(2,1fr);} }
   </style>
@@ -72,7 +73,7 @@
     <div class="star-badge">★</div>
     <div>
       <h1>Đăng ký thăm quân nhân</h1>
-      <p>Hệ thống đăng ký thăm và báo đã đến bằng mã QR</p>
+      <p>Tiểu đoàn 1 (Đại đội 1, Đại đội 2) - Báo đã đến bằng mã QR</p>
     </div>
   </div>
 
@@ -99,16 +100,13 @@
 
       <label>Tiểu đoàn <span class="req">*</span></label>
       <select id="battalion">
-        <option value="d1">Tiểu đoàn 1 (d1)</option>
-        <option value="d2" selected>Tiểu đoàn 2 (d2)</option>
+        <option value="d1" selected>Tiểu đoàn 1 (d1)</option>
       </select>
 
       <label>Đại đội <span class="req">*</span></label>
       <select id="company">
-        <option value="c5">Đại đội 5 (c5)</option>
-        <option value="c6">Đại đội 6 (c6)</option>
-        <option value="c7">Đại đội 7 (c7)</option>
-        <option value="c8">Đại đội 8 (c8)</option>
+        <option value="c1">Đại đội 1 (c1)</option>
+        <option value="c2">Đại đội 2 (c2)</option>
       </select>
 
       <label>Trung đội <span class="req">*</span></label>
@@ -211,9 +209,9 @@
   <div id="tab-commander" class="tab-content hidden">
     <div id="cmd-login" class="card">
       <h3 style="margin:0 0 6px;">Đăng nhập chỉ huy</h3>
-      <p style="font-size:13px;color:#555;">Tài khoản: <b>c5–c8</b> (Đại đội), <b>d1–d2</b> (Tiểu đoàn), hoặc <b>admin</b> (xem tất cả).</p>
+      <p style="font-size:13px;color:#555;">Tài khoản: <b>c1</b> (Đại đội 1), <b>c2</b> (Đại đội 2), <b>d1</b> (Tiểu đoàn 1), hoặc <b>admin</b> (xem tất cả).</p>
       <label>Tên đăng nhập</label>
-      <input type="text" id="cmdUser" placeholder="c5, d2, admin..." />
+      <input type="text" id="cmdUser" placeholder="c1, c2, d1, admin..." />
       <label>Mật khẩu</label>
       <input type="password" id="cmdPass" placeholder="Mặc định: 123456" />
       <button class="btn-primary" onclick="loginCommander()">Đăng nhập</button>
@@ -221,12 +219,17 @@
 
     <div id="cmd-dashboard" class="hidden">
       <div class="card">
+        <div id="new-arrival-alert" class="alert-bar hidden">Có người thân mới tới cổng!</div>
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <h3 id="cmd-title" style="margin:0;color:var(--primary);">Chỉ huy</h3>
-          <div style="display:flex;gap:6px;align-items:center;">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <label style="margin:0;font-size:12px;display:flex;align-items:center;gap:4px;font-weight:normal;">
-              <input type="checkbox" id="autoRefreshChk" style="width:auto;" onchange="toggleAutoRefresh()"> Tự làm mới (30s)
+              <input type="checkbox" id="soundChk" checked style="width:auto;"> Âm thanh
             </label>
+            <label style="margin:0;font-size:12px;display:flex;align-items:center;gap:4px;font-weight:normal;">
+              <input type="checkbox" id="autoRefreshChk" checked style="width:auto;" onchange="toggleAutoRefresh()"> Tự làm mới (30s)
+            </label>
+            <button class="btn-outline" onclick="testSound()">Thử chuông</button>
             <button class="btn-outline" onclick="loadCommanderData()">Làm mới</button>
             <button class="btn-danger" onclick="logoutCommander()">Đăng xuất</button>
           </div>
@@ -292,6 +295,8 @@
   let currentCmdScope = null;
   let allVisitsCache = [];
   let autoTimer = null;
+  let knownArrivedIds = new Set();
+  let audioCtx = null;
 
   (function init() {
     try {
@@ -302,6 +307,38 @@
       }
     } catch(e){}
   })();
+
+  function getAudioCtx() {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playAlertSound() {
+    if (!document.getElementById('soundChk').checked) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    [0, 0.35].forEach(delay => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, ctx.currentTime + delay);
+      gain.gain.setValueAtTime(0.3, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + delay + 0.25);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + 0.26);
+    });
+  }
+
+  function testSound() {
+    getAudioCtx();
+    playAlertSound();
+  }
 
   function openLastTicket() {
     try {
@@ -460,46 +497,67 @@
   function loginCommander() {
     const u = document.getElementById('cmdUser').value.trim().toLowerCase();
     const p = document.getElementById('cmdPass').value.trim();
-    if (!u || p !== '123456') return alert('Sai tài khoản hoặc mật khẩu (mặc định: 123456)');
+    const allowed = ['c1', 'c2', 'd1', 'admin'];
+    if (!allowed.includes(u) || p !== '123456') {
+      return alert('Sai tài khoản hoặc mật khẩu (Tài khoản: c1, c2, d1, admin | Mật khẩu: 123456)');
+    }
+    getAudioCtx();
     currentCmdScope = u;
+    knownArrivedIds = new Set();
     document.getElementById('cmd-login').classList.add('hidden');
     document.getElementById('cmd-dashboard').classList.remove('hidden');
     document.getElementById('cmd-title').innerText = 'Chỉ huy đơn vị: ' + u.toUpperCase();
-    loadCommanderData();
+    loadCommanderData(true);
+    toggleAutoRefresh();
   }
 
   function logoutCommander() {
     currentCmdScope = null;
     if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
-    document.getElementById('autoRefreshChk').checked = false;
     document.getElementById('cmd-dashboard').classList.add('hidden');
     document.getElementById('cmd-login').classList.remove('hidden');
   }
 
   function toggleAutoRefresh() {
     if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
-    if (document.getElementById('autoRefreshChk').checked) {
-      autoTimer = setInterval(loadCommanderData, 30000);
+    if (currentCmdScope && document.getElementById('autoRefreshChk').checked) {
+      autoTimer = setInterval(() => loadCommanderData(false), 30000);
     }
   }
 
-  async function loadCommanderData() {
+  async function loadCommanderData(isInitial) {
     try {
       const list = await apiGet();
       const filtered = list.filter(x => {
         if (currentCmdScope === 'admin') return true;
-        if (currentCmdScope.startsWith('d')) return x.battalion === currentCmdScope;
-        if (currentCmdScope.startsWith('c')) return x.company === currentCmdScope;
+        if (currentCmdScope === 'd1') return x.battalion === 'd1';
+        if (currentCmdScope === 'c1' || currentCmdScope === 'c2') return x.company === currentCmdScope;
         return true;
       });
       allVisitsCache = filtered;
       const activeList = filtered.filter(x => x.status !== 'Đã hủy');
       document.getElementById('st-total').innerText = activeList.length;
       document.getElementById('st-guests').innerText = activeList.reduce((s, x) => s + Number(x.guestCount || 0), 0);
-      document.getElementById('st-arrived').innerText = activeList.filter(x => x.status === 'Đã tới nơi').length;
+      const waiting = filtered.filter(x => x.status === 'Đã tới nơi');
+      document.getElementById('st-arrived').innerText = waiting.length;
       document.getElementById('st-done').innerText = activeList.filter(x => x.status === 'Đã bảo quân nhân').length;
 
-      const waiting = filtered.filter(x => x.status === 'Đã tới nơi');
+      let hasNewArrival = false;
+      const currentIds = new Set();
+      waiting.forEach(w => {
+        currentIds.add(String(w.id));
+        if (!isInitial && !knownArrivedIds.has(String(w.id))) hasNewArrival = true;
+      });
+      knownArrivedIds = currentIds;
+
+      const alertBar = document.getElementById('new-arrival-alert');
+      if (hasNewArrival) {
+        alertBar.classList.remove('hidden');
+        playAlertSound();
+      } else if (waiting.length === 0) {
+        alertBar.classList.add('hidden');
+      }
+
       document.getElementById('waiting-list').innerHTML = waiting.length === 0
         ? '<p style="font-size:13px;color:#666;">Hiện chưa có gia đình nào đang chờ tại cổng.</p>'
         : waiting.map(w =>
@@ -537,7 +595,7 @@
   async function notifySoldier(id, btn) {
     btn.disabled = true; btn.innerText = 'Đang cập nhật...';
     await apiPost({ action: 'updateStatus', id, status: 'Đã bảo quân nhân' });
-    loadCommanderData();
+    loadCommanderData(false);
   }
 
   function exportCSV() {
