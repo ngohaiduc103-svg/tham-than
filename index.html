@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Đăng ký thăm quân nhân - Tiểu đoàn 1</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  </style>
+  
   <style>
     :root { --primary:#1b5e20; --primary-light:#e8f5e9; --bg:#f4f6f4; --card:#fff; --border:#d0d7de; --text:#1f2328; --danger:#c62828; }
     * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
@@ -65,11 +65,12 @@
   .late-tag{background:#b71c1c;color:#fff;padding:2px 6px;border-radius:6px;font-size:11px;margin-left:6px}
   #ticket-qr-wrap{display:flex;justify-content:center;margin:10px 0}
   @media print {
+    .tabs, #trial-bar, .header, .btn-primary, .btn-outline, .btn-danger, .toolbar, #cmd-login, #tab-register, #tab-checkin, #tab-qr { display:none !important; }
     .card { box-shadow:none !important; border:1px solid #000 !important; }
   }
 </style>
 <style id="cmd-stats-style">
-  #trial-bar, .trial-banner, [data-trial="true"] { display:none !important; }
+  #trial-bar, #trial-lock { display:none !important; }
   .cmd-stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
   .cmd-stat-card{background:#f5f7fa;border:1px solid #cfd8dc;border-radius:10px;padding:10px 12px}
   .cmd-stat-label{font-size:12px;color:#546e7a}
@@ -143,15 +144,7 @@
         <div class="ticket-code" id="res-code">TQ0000-001</div>
         <button class="btn-outline" onclick="copyTicketCode()">Sao chép mã</button>
       </div>
-      <div id="cmd-stats-panel">
-  <div class="cmd-stats-grid" id="cmd-kpi-cards"></div>
-  <div class="cmd-breakdown" id="cmd-breakdown-boxes"></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-    <button class="btn-outline" type="button" onclick="exportCmdCsv()">Xuất báo cáo CSV (đã lọc)</button>
-    <button class="btn-outline" type="button" onclick="copyCmdSummary()">Sao chép báo cáo nhanh</button>
-  </div>
-</div>
-<table style="margin:8px 0;">
+      <table style="margin:8px 0;">
         <tr><td>Quân nhân</td><td id="res-soldier" style="font-weight:700;"></td></tr>
         <tr><td>Đơn vị</td><td id="res-unit"></td></tr>
         <tr><td>Người thăm</td><td id="res-visitor"></td></tr>
@@ -272,15 +265,7 @@
           </select>
         </div>
         <div class="table-wrap">
-          <div id="cmd-stats-panel">
-  <div class="cmd-stats-grid" id="cmd-kpi-cards"></div>
-  <div class="cmd-breakdown" id="cmd-breakdown-boxes"></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-    <button class="btn-outline" type="button" onclick="exportCmdCsv()">Xuất báo cáo CSV (đã lọc)</button>
-    <button class="btn-outline" type="button" onclick="copyCmdSummary()">Sao chép báo cáo nhanh</button>
-  </div>
-</div>
-<table><thead><tr><th>Mã</th><th>Quân nhân</th><th>Đơn vị</th><th>Người thăm</th><th>SL</th><th>Thời gian</th><th>Trạng thái</th></tr></thead><tbody id="cmd-table-body"></tbody></table>
+          <table><thead><tr><th>Mã</th><th>Quân nhân</th><th>Đơn vị</th><th>Người thăm</th><th>SL</th><th>Thời gian</th><th>Trạng thái</th></tr></thead><tbody id="cmd-table-body"></tbody></table>
         </div>
       </div>
     </div>
@@ -296,18 +281,7 @@
   </div>
 </div>
 
-(function(){
-  function getStart(){ let v = Number(localStorage.getItem(KEY_START)); if(!v){ v = Date.now(); localStorage.setItem(KEY_START, String(v)); } return v; }
-  function renderBar(){
-    const container = document.querySelector('.container') || document.body;
-    const rem = Math.max(0, daysLeft());
-  }
-  function showLock(){
-    document.body.appendChild(modal);
-  }
-  window.addEventListener('DOMContentLoaded', function(){ renderBar(); if(daysLeft() <= 0) showLock(); });
-})();
-</script>
+
 <script>
   const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby7YaMN5rqsfT6UV_vGznq_AYorCEM49WpZy0E88HsuLP_L-eBpVJF0y6OobZ2ijAr0/exec';
   let selectedDay = 'Thứ Bảy', selectedSession = 'Sáng 07:30-11:00', currentTicket = null, currentCmdScope = null, allVisitsCache = [], autoTimer = null, knownArrivedIds = new Set(), audioCtx = null;
@@ -558,126 +532,6 @@ async function loginCommander() {
             '<button class="btn-primary" style="width:auto;margin:0;padding:8px 12px;" onclick="notifySoldier(\'' + w.id + '\',this)">Đã gọi quân nhân ra đón</button></div>';
         }).join('');
       }
-    };
-  }
-})();
-</script>
-<script id="cmd-stats-script">
-(function(){
-  function getFilteredVisits(){
-    const list = window.allVisitsCache || [];
-    const kw = ((document.getElementById('cmdFilterText') && document.getElementById('cmdFilterText').value) || '').trim().toLowerCase();
-    const st = (document.getElementById('cmdFilterStatus') && document.getElementById('cmdFilterStatus').value) || '';
-    const co = (document.getElementById('cmdFilterCompany') && document.getElementById('cmdFilterCompany').value) || '';
-    const dy = (document.getElementById('cmdFilterDay') && document.getElementById('cmdFilterDay').value) || '';
-    const se = (document.getElementById('cmdFilterSession') && document.getElementById('cmdFilterSession').value) || '';
-    return list.filter(r => {
-      if(st && r.status !== st) return false;
-      if(co && r.company !== co) return false;
-      if(dy && r.visitDay !== dy) return false;
-      if(se && r.visitSession !== se) return false;
-      if(kw){
-        const hay = (r.code + ' ' + r.soldierName + ' ' + r.visitorName + ' ' + r.phone).toLowerCase();
-        if(!hay.includes(kw)) return false;
-      }
-      return true;
-    });
-  }
-
-  function calcWaitMin(arrivedAt){
-    if(!arrivedAt || !/^\d{1,2}:\d{2}$/.test(String(arrivedAt).trim())) return 0;
-    const [h,m] = String(arrivedAt).trim().split(':').map(Number);
-    const now = new Date();
-    return Math.max(0, (now.getHours()*60 + now.getMinutes()) - (h*60 + m));
-  }
-
-  function renderCmdStats(){
-    const rows = getFilteredVisits();
-    const active = rows.filter(r => r.status !== 'Đã hủy');
-    const totalTickets = rows.length;
-    const totalGuests = active.reduce((s,r) => s + Number(r.guestCount || 0), 0);
-    const arrived = rows.filter(r => r.status === 'Đã tới nơi').length;
-    const notified = rows.filter(r => r.status === 'Đã bảo quân nhân').length;
-    const canceled = rows.filter(r => r.status === 'Đã hủy').length;
-    const lateCount = rows.filter(r => r.status === 'Đã tới nơi' && calcWaitMin(r.arrivedAt) > 10).length;
-
-    const kpi = document.getElementById('cmd-kpi-cards');
-    if(kpi){
-      kpi.innerHTML = [
-        ['Tổng phiếu', totalTickets],
-        ['Tổng lượt khách', totalGuests],
-        ['Đang chờ đón', arrived],
-        ['Đã gọi quân nhân', notified],
-        ['Chờ quá 10 phút', lateCount],
-        ['Đã hủy', canceled]
-      ].map(([l,v]) => '<div class="cmd-stat-card"><div class="cmd-stat-label">' + l + '</div><div class="cmd-stat-val">' + v + '</div></div>').join('');
-    }
-
-    const byCompany = {};
-    const byDaySession = {};
-    active.forEach(r => {
-      const c = r.company || 'Khác';
-      byCompany[c] = byCompany[c] || { tickets: 0, guests: 0 };
-      byCompany[c].tickets += 1;
-      byCompany[c].guests += Number(r.guestCount || 0);
-
-      const ds = (r.visitDay || 'N/A') + ' - ' + (r.visitSession || 'N/A');
-      byDaySession[ds] = byDaySession[ds] || { tickets: 0, guests: 0 };
-      byDaySession[ds].tickets += 1;
-      byDaySession[ds].guests += Number(r.guestCount || 0);
-    });
-
-    const box = document.getElementById('cmd-breakdown-boxes');
-    if(box){
-      const cHtml = Object.keys(byCompany).sort().map(k => '<div>• <b>' + k + '</b>: ' + byCompany[k].tickets + ' phiếu / ' + byCompany[k].guests + ' khách</div>').join('') || '<div>Chưa có dữ liệu</div>';
-      const dHtml = Object.keys(byDaySession).sort().map(k => '<div>• <b>' + k + '</b>: ' + byDaySession[k].tickets + ' phiếu / ' + byDaySession[k].guests + ' khách</div>').join('') || '<div>Chưa có dữ liệu</div>';
-      box.innerHTML =
-        '<div class="cmd-box"><h4>Theo Đại đội (không tính hủy)</h4>' + cHtml + '</div>' +
-        '<div class="cmd-box"><h4>Theo Ngày &amp; Buổi thăm</h4>' + dHtml + '</div>';
-    }
-  }
-
-  window.exportCmdCsv = function(){
-    const rows = getFilteredVisits();
-    const headers = ['Ma phieu','Quan nhan','Dai doi','Trung doi','Nguoi tham','Quan he','SDT','So luong','Ngay tham','Buoi tham','Trang thai','Gio toi','Gio bao QN'];
-    const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const lines = [headers.map(esc).join(',')];
-    rows.forEach(r => {
-      lines.push([r.code,r.soldierName,r.company,r.platoon,r.visitorName,r.relation,r.phone,r.guestCount,r.visitDay,r.visitSession,r.status,r.arrivedAt,r.notifiedAt].map(esc).join(','));
-    });
-    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'bao-cao-tham-quan-' + new Date().toISOString().slice(0,10) + '.csv';
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  window.copyCmdSummary = function(){
-    const rows = getFilteredVisits();
-    const active = rows.filter(r => r.status !== 'Đã hủy');
-    const guests = active.reduce((s,r) => s + Number(r.guestCount || 0), 0);
-    const byC = {};
-    active.forEach(r => { byC[r.company || 'Khác'] = (byC[r.company || 'Khác'] || 0) + Number(r.guestCount || 0); });
-    const cStr = Object.keys(byC).sort().map(k => k + ': ' + byC[k] + ' khách').join(', ');
-    const text = 'Báo cáo thăm quân nhân (d1): ' + rows.length + ' phiếu, ' + guests + ' khách (' + (cStr || 'không có') + ').';
-    navigator.clipboard && navigator.clipboard.writeText(text);
-    alert('Đã sao chép:\n' + text);
-  };
-
-  const origRender = window.renderCmdTable;
-  if(typeof origRender === 'function'){
-    window.renderCmdTable = function(){
-      origRender();
-      renderCmdStats();
-    };
-  }
-  const origLoad = window.loadCommanderData;
-  if(typeof origLoad === 'function'){
-    window.loadCommanderData = async function(isInitial){
-      await origLoad(isInitial);
-      renderCmdStats();
     };
   }
 })();
