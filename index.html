@@ -66,6 +66,15 @@
   <meta name="theme-color" content="#1b5e20" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
+<style id="pro-features-style">
+  .wait-late{border-color:#b71c1c !important;background:#ffcdd2 !important}
+  .late-tag{background:#b71c1c;color:#fff;padding:2px 6px;border-radius:6px;font-size:11px;margin-left:6px}
+  #ticket-qr-wrap{display:flex;justify-content:center;margin:10px 0}
+  @media print {
+    .tabs, #trial-bar, .header, .btn-primary, .btn-outline, .btn-danger, .toolbar, #cmd-login, #tab-register, #tab-checkin, #tab-qr { display:none !important; }
+    .card { box-shadow:none !important; border:1px solid #000 !important; }
+  }
+</style>
 </head>
 <body>
 <div class="container">
@@ -147,6 +156,10 @@
         <button class="btn-primary" id="btn-arrived-ticket" style="margin:0;flex:2;" onclick="markArrivedFromTicket()">Tôi đã tới nơi</button>
         <button class="btn-danger" style="flex:1;" onclick="cancelFromTicket()">Hủy phiếu</button>
       </div>
+            <div id="ticket-qr-wrap"></div>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button class="btn-outline" style="flex:1;" onclick="window.print()">In phiếu</button>
+      </div>
       <button class="btn-outline" style="width:100%;margin-top:10px;" onclick="resetForm()">Đăng ký phiếu mới</button>
     </div>
   </div>
@@ -210,6 +223,24 @@
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:8px;">
           <div class="section-title" style="margin:0;">Danh sách đăng ký</div>
           <button class="btn-outline" onclick="exportCSV()">Xuất Excel (CSV)</button>
+        </div>
+                <div class="toolbar" id="cmd-extra-filters">
+          <select id="cmdFilterCompany" onchange="renderCmdTable()">
+            <option value="">Tất cả Đại đội</option>
+            <option value="c1">Đại đội 1 (c1)</option>
+            <option value="c2">Đại đội 2 (c2)</option>
+          </select>
+          <select id="cmdFilterDay" onchange="renderCmdTable()">
+            <option value="">Tất cả ngày</option>
+            <option value="Thứ Bảy">Thứ Bảy</option>
+            <option value="Chủ nhật">Chủ nhật</option>
+          </select>
+          <select id="cmdFilterSession" onchange="renderCmdTable()">
+            <option value="">Tất cả buổi</option>
+            <option value="Sáng 07:30-11:00">Sáng 07:30-11:00</option>
+            <option value="Chiều 13:30-17:00">Chiều 13:30-17:00</option>
+          </select>
+          <button class="btn-outline" onclick="window.print()">In danh sách</button>
         </div>
         <div class="toolbar">
           <input type="text" id="cmdFilterText" placeholder="Tìm tên quân nhân, người thăm, SĐT..." oninput="renderCmdTable()" />
@@ -421,6 +452,98 @@ async function loginCommander() {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     });
   }
+</script>
+<script id="pro-features-script">
+(function(){
+  function parseMinutesToday(hhmm){
+    if(!hhmm || !/^\d{1,2}:\d{2}$/.test(String(hhmm).trim())) return null;
+    const parts = String(hhmm).trim().split(':');
+    return Number(parts[0]) * 60 + Number(parts[1]);
+  }
+  function getWaitMinutes(arrivedAt){
+    const arr = parseMinutesToday(arrivedAt);
+    if(arr === null) return 0;
+    const now = new Date();
+    const cur = now.getHours() * 60 + now.getMinutes();
+    return Math.max(0, cur - arr);
+  }
+
+  const origShowTicket = window.showTicket;
+  if(typeof origShowTicket === 'function'){
+    window.showTicket = function(t){
+      origShowTicket(t);
+      const wrap = document.getElementById('ticket-qr-wrap');
+      if(wrap && typeof QRCode === 'function'){
+        wrap.innerHTML = '';
+        new QRCode(wrap, { text: JSON.stringify({ code: t.code, phone: t.phone, soldier: t.soldierName }), width: 140, height: 140 });
+      }
+    };
+  }
+
+  const origNotify = window.notifySoldier;
+  if(typeof origNotify === 'function'){
+    window.notifySoldier = async function(id, btn){
+      if(btn) btn.disabled = true;
+      await apiPost({ action: 'updateStatus', id, status: 'Đã bảo quân nhân', actor: window.currentCmdScope || 'commander' });
+      if(typeof loadCommanderData === 'function') loadCommanderData(false);
+    };
+  }
+
+  const origRender = window.renderCmdTable;
+  if(typeof origRender === 'function'){
+    window.renderCmdTable = function(){
+      const kw = ((document.getElementById('cmdFilterText') && document.getElementById('cmdFilterText').value) || '').trim().toLowerCase();
+      const st = (document.getElementById('cmdFilterStatus') && document.getElementById('cmdFilterStatus').value) || '';
+      const co = (document.getElementById('cmdFilterCompany') && document.getElementById('cmdFilterCompany').value) || '';
+      const dy = (document.getElementById('cmdFilterDay') && document.getElementById('cmdFilterDay').value) || '';
+      const se = (document.getElementById('cmdFilterSession') && document.getElementById('cmdFilterSession').value) || '';
+
+      const list = (window.allVisitsCache || []).filter(r => {
+        if(st && r.status !== st) return false;
+        if(co && r.company !== co) return false;
+        if(dy && r.visitDay !== dy) return false;
+        if(se && r.visitSession !== se) return false;
+        if(kw){
+          const hay = (r.code + ' ' + r.soldierName + ' ' + r.visitorName + ' ' + r.phone).toLowerCase();
+          if(!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('cmd-table-body');
+      if(!tbody) return;
+      tbody.innerHTML = list.map(r => {
+        const mins = r.status === 'Đã tới nơi' ? getWaitMinutes(r.arrivedAt) : 0;
+        const lateBadge = mins > 10 ? '<span class="late-tag">Chờ ' + mins + 'p</span>' : '';
+        const cls = r.status === 'Đã tới nơi' ? 'bg-arrived' : r.status === 'Đã bảo quân nhân' ? 'bg-done' : r.status === 'Đã hủy' ? 'bg-cancel' : 'bg-wait';
+        return '<tr><td><b>' + r.code + '</b></td><td>' + r.soldierName + '</td><td>' + r.platoon + '-' + r.company + '</td>' +
+          '<td>' + r.visitorName + ' (' + r.relation + ')<br><small>' + r.phone + '</small></td>' +
+          '<td>' + r.guestCount + '</td><td>' + r.visitDay + '<br><small>' + r.visitSession + '</small></td>' +
+          '<td><span class="badge ' + cls + '">' + r.status + '</span>' + lateBadge + '</td></tr>';
+      }).join('');
+    };
+  }
+
+  const origLoad = window.loadCommanderData;
+  if(typeof origLoad === 'function'){
+    window.loadCommanderData = async function(isInitial){
+      await origLoad(isInitial);
+      const waitBox = document.getElementById('waiting-list');
+      if(!waitBox) return;
+      const waiting = (window.allVisitsCache || []).filter(x => x.status === 'Đã tới nơi');
+      if(waiting.length > 0){
+        waitBox.innerHTML = waiting.map(w => {
+          const mins = getWaitMinutes(w.arrivedAt);
+          const lateCls = mins > 10 ? ' wait-late' : '';
+          const lateTxt = mins > 10 ? '<span class="late-tag">Quá ' + mins + ' phút</span>' : '';
+          return '<div class="' + lateCls + '" style="border:1px solid #ef9a9a;background:#ffebee;padding:10px;border-radius:8px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+            '<div><b>' + w.soldierName + '</b> (' + w.platoon + '-' + w.company + ') - ' + w.visitorName + ' (tới ' + (w.arrivedAt || '--:--') + ')' + lateTxt + '</div>' +
+            '<button class="btn-primary" style="width:auto;margin:0;padding:8px 12px;" onclick="notifySoldier(\'' + w.id + '\',this)">Đã gọi quân nhân ra đón</button></div>';
+        }).join('');
+      }
+    };
+  }
+})();
 </script>
 </body>
 </html>
